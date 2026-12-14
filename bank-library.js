@@ -15,6 +15,26 @@
       <a href="https://truefire.com/blues-guitar-lessons/kings-bb-king/c77">Blues phrasing · Andy Aledort</a> ·
       <a href="https://barryharrismethod.com/method/6.5">Surrounds · Harris workshops</a></details>`;
     shelf.querySelector('.workspace-title').after(section);
+    const recommend=document.createElement('div');recommend.className='coach-link';
+    section.prepend(recommend);
+    function updateLesson(){
+      const m=root.WeeklyPractice.current();
+      const coach=GTabCoach.review(root.PracticeHistory.sessions,m.index);
+      const w=coach.weak;
+      const cfg=w?GTabCoach.lesson(w):{preset:m.preset,key:m.key,phraseId:m.preset==='blues'?'blues-1':m.preset==='sevenths'?'harris-1':'triads-1',tempo:45,shape:'E',rhythm:'lyrical',bar:Math.max(1,AmbientLessonModel.harmony(m).findIndex((c,i,a)=>i&&a[i-1].name!==c.name))};
+      const button=document.createElement('button');button.className='bak-btn';
+      button.textContent='Practice · '+bank.phraseFor(cfg.phraseId).name;
+      button.onclick=()=>{
+        if(root.DailyPractice.active){msg.textContent='Finish the timed session first.';return;}
+        stop();root.AmbientLesson.configure({...cfg,mission:m.index});
+        document.getElementById('lesson-home').hidden=false;
+        document.getElementById('custom-lesson').hidden=true;
+        document.getElementById('nav-practice').click();
+      };
+      recommend.replaceChildren(w?GTabCoach.suggestion(w):'This week · '+m.name,button);
+    }
+    document.getElementById('nav-export').addEventListener('click',updateLesson);
+    updateLesson();
     const goals=document.createElement('details');goals.className='workspace-details';
     goals.innerHTML='<summary>Practice by goal</summary>';
     for(const [goal,preset,key,phraseId,trackId] of [
@@ -47,6 +67,9 @@
     backing.innerHTML='<h3>Backing</h3>';backing.append(channel.lastElementChild);
     channel.querySelector('h3').textContent='Phrase & pattern';
     channel.insertAdjacentHTML('beforeend','<label><input type="checkbox" data-pass> Passing notes</label><button class="bak-btn" data-sample>Listen</button><output data-board-msg></output>');
+    channel.insertAdjacentHTML('beforeend','<label>Lead <select data-lead><option>Lyrical</option><option>Clean</option><option>Bends</option><option>Slides</option><option>Vibrato</option></select></label>');
+    const lead=channel.querySelector('[data-lead]');lead.value=draft.expression||'Lyrical';
+    lead.onchange=()=>{draft.expression=lead.value;};
     channel.querySelector('[data-pass]').checked=!!draft.passing;
     channel.querySelector('[data-pass]').onchange=e=>{draft.passing=e.target.checked;};
     channel.querySelector('[data-sample]').onclick=()=>hear('board');
@@ -111,7 +134,7 @@
         guitar=StudioSound.voice('guitar');bass=StudioSound.voice('bass');
         runner=new PracticePatterns.Runner({play(e,d){
           bank.accompany(bank.tracks[cfg.trackId],e,d,guitar,bass);
-          if(type!=='backing'&&e.note)guitar.triggerAttackRelease(Tone.Frequency(e.note.midi,'midi').toNote(),d*e.note.length*.92,Tone.now(),.82);
+          if(type!=='backing'&&e.note)StudioSound.lead(guitar,e.note,d,cfg.expression);
         },onFinish:stop});
         const events=AmbientLessonModel.events(cfg.rhythm,0,false,cfg);
         runner.start(type!=='backing'&&!bank.phraseFor(cfg.phraseId).song?events.slice(0,17):events,{bpm:cfg.tempo});

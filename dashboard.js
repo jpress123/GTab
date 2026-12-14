@@ -21,7 +21,9 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 let loadedDate=new Date().toDateString();
-window.PracticeHistory={get sessions(){return history.slice();},refresh:render,passBridge(id){const row=history.find(s=>s.id===id);if(row&&WeeklyModel.evidence(history,row.weekMission).ready){row.bridgePassed=true;persist(history);render();}},reflect(id,text){const row=history.find(s=>s.id===id);if(row){row.reflection=String(text).slice(0,400);persist(history);render();}},add(session){history=SessionData.merge(history,[SessionData.validateSession(session)]);persist(history);render();}};
+window.PracticeHistory={get sessions(){return history.slice();},refresh:render,passBridge(id){const row=history.find(s=>s.id===id);if(row&&WeeklyModel.evidence(history,row.weekMission).ready){row.bridgePassed=true;persist(history);render();}},reflect(id,text){const row=history.find(s=>s.id===id);if(row){row.reflection=String(text).slice(0,400);persist(history);render();}},add(session){const saved=SessionData.validateSession(session);history=SessionData.merge(history,[saved]);
+ if(saved.curriculum==='ambient-v1'&&Number.isInteger(saved.weekMission)&&saved.settings.mode==='play'&&GTabCoach.review(history,saved.weekMission).mastered)saved.bridgePassed=true;
+ persist(history);render();}};
 document.addEventListener('DOMContentLoaded',()=>{
  const home=document.getElementById('import-screen'),existing=Array.from(home.children);const dash=document.createElement('section');dash.id='progress-dashboard';home.prepend(dash);
  const more=document.createElement('details');more.className='home-import';more.innerHTML='<summary>Import a track or browse studies</summary>';existing.forEach(n=>more.append(n));document.getElementById('prog-screen').append(more);AmbientLesson.mount(document.getElementById('lesson-home'));render();

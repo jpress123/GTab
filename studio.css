@@ -169,3 +169,17 @@ html,body{overscroll-behavior-y:none}#app{height:100dvh;padding-bottom:env(safe-
 @media(prefers-reduced-motion:reduce){
  #app *,#app *:before,#app *:after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+#app .ambient-tab svg {max-height:none; color:#ffe9c0}
+#app .ambient-tab {overflow-x:auto; touch-action:pan-x pan-y}
+#app .ambient-tab [data-ambient-tab] {cursor:pointer}
+#app .ambient-tab .in-range rect {fill:#734f27;stroke:#f1c785}
+#app .ambient-tab .active ellipse,#app .ambient-tab .active rect {fill:#b85325;stroke:#ffe99f;stroke-width:3}
+#app .score-tools {justify-content:flex-start;align-items:center;flex-wrap:wrap}
+#app .score-tools output {color:#efc98d}
+#app .ambient-lesson.memory-play:not(.guided-hint) .score-tools,
+#app .ambient-lesson[data-turn=sing] .score-tools {visibility:hidden}
+#app .ambient-lesson.guided-hint.recalling :is(.ambient-tab svg,[data-ambient-dot]) {visibility:visible}
+#app .ambient-lesson.memory-play [data-landing-hit][visibility=visible] {visibility:visible}
+#app .coach-link {display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0; color:#efcea1}
+#app .ambient-tab rect.score-touch {fill:transparent;stroke:none;pointer-events:all}
+#app .ambient-tab [data-ambient-tab]:focus-visible {outline:2px solid #ffd790}

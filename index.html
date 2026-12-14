@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>GTab — Guitar Practice Studio</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="Tone.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
     <style>
 :root {
@@ -1004,6 +1004,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 <script src="routine.js"></script>
 <script src="jazz-standards.js"></script>
 <script src="phrase-bank.js"></script>
+<script src="coach.js"></script>
 <script src="weekly-path.js"></script>
 <script src="daily-practice.js"></script>
 <script src="bank-library.js"></script>
@@ -1012,7 +1013,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 <script src="dashboard.js"></script>
 <script src="practice-focus.js"></script>
 <script>
-if(location.protocol==='https:'&&'serviceWorker' in navigator){
+if(window.isSecureContext&&'serviceWorker' in navigator){
   navigator.serviceWorker.register('./practice-worker.js').catch(()=>{});
 }
 </script>
