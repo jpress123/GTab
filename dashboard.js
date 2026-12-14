@@ -14,6 +14,13 @@ function render(){const host=document.getElementById('progress-dashboard');if(!h
  document.getElementById('history-export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({format:'gtab-practice',version:1,sessions:history},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='gtab-practice-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);};
  document.getElementById('history-import').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>5000000)throw Error('Backup exceeds 5 MB.');const imported=SessionData.parseBackup(await file.text());const next=SessionData.merge(history,imported);if(!persist(next))throw Error(storageWarning);history=next;render();}catch(error){document.getElementById('history-message').textContent=error.message;}};
 }
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&window.WeeklyPractice&&window.AmbientLesson?.configure&&!window.DailyPractice?.active){
+   const date=new Date().toDateString();
+   if(date!==loadedDate){loadedDate=date;render();WeeklyPractice.loadToday();}
+ }
+});
+let loadedDate=new Date().toDateString();
 window.PracticeHistory={get sessions(){return history.slice();},refresh:render,passBridge(id){const row=history.find(s=>s.id===id);if(row&&WeeklyModel.evidence(history,row.weekMission).ready){row.bridgePassed=true;persist(history);render();}},reflect(id,text){const row=history.find(s=>s.id===id);if(row){row.reflection=String(text).slice(0,400);persist(history);render();}},add(session){history=SessionData.merge(history,[SessionData.validateSession(session)]);persist(history);render();}};
 document.addEventListener('DOMContentLoaded',()=>{
  const home=document.getElementById('import-screen'),existing=Array.from(home.children);const dash=document.createElement('section');dash.id='progress-dashboard';home.prepend(dash);
@@ -38,7 +45,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('custom-lesson').append(routine);$('return-guided').onclick=()=>{$('custom-lesson').hidden=true;$('lesson-home').hidden=false;$('return-guided').hidden=true;root.stopRoutine();};
  const title=document.createElement('div');title.className='workspace-title';title.innerHTML='<span class="eyebrow">BUILD, THEN PRACTISE</span><h1>Mixing Board</h1><p>Shape a routine here. Keep one phrase on the Practice page.</p>';mix.prepend(title);
  const board=document.createElement('section');board.className='routine-console';board.innerHTML=`<div class="console-strip"><span class="strip-number">01</span><h3>Progression</h3><div class="console-pads" data-preset-pads>${presets.map(p=>`<button data-draft-preset="${p[0]}">${p[1]}</button>`).join('')}</div></div><div class="console-strip"><span class="strip-number">02</span><h3>Key</h3><select id="draft-key" aria-label="Mixing Board key">${['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'].map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select><select id="draft-mode" aria-label="Key quality"><option value="major">Major</option><option value="minor">Minor</option></select></div><div class="console-strip"><span class="strip-number">03</span><h3>Octaves</h3><div class="console-pads">${[1,2,3].map(n=>`<button data-draft-octaves="${n}">${n} ${n===1?'octave':'octaves'}</button>`).join('')}</div><small>Cycle through the selected CAGED positions.</small></div><div class="console-strip"><span class="strip-number">04</span><h3>Tempo</h3><button id="draft-down" aria-label="Decrease board tempo">−</button><output id="draft-bpm">45 BPM</output><button id="draft-up" aria-label="Increase board tempo">+</button><input id="draft-tempo" type="range" aria-label="Draft tempo" min="30" max="120" step="5" value="45"><span class="console-led" aria-hidden="true"></span><small>Listen → sing → play</small></div><div class="console-source"><h3>Library source</h3><p id="mix-source-name">No source selected. Your routine works without one.</p><audio id="mix-source-audio" controls hidden></audio><button class="bak-btn small" id="mix-library">Choose from Library</button></div><div class="console-master"><button class="bak-btn" id="draft-practice">Send routine to Practice</button><button class="bak-btn small" id="draft-save">Save weekly draft</button><p id="draft-status" role="status">One progression. A comfortable position. One melodic focus.</p></div>`;title.after(board);
- let draft={preset:'minor',key:9,octaves:2,tempo:45};try{const d=JSON.parse(localStorage.getItem('gtab-mixing-draft'));if(validDraft(d)){draft={...d,key:d.key??presets.find(p=>p[0]===d.preset)[2],octaves:d.octaves||1};root.AmbientLesson.configure(draft);}}catch{}
+ let draft={preset:'minor',key:9,octaves:2,tempo:45};try{const d=JSON.parse(localStorage.getItem('gtab-mixing-draft'));if(validDraft(d)){draft={...d,key:d.key??presets.find(p=>p[0]===d.preset)[2],octaves:d.octaves||1};}}catch{}
  draft.mode||=(['minor','andalusian'].includes(draft.preset)?'minor':'major');
  $('draft-mode').onchange=()=>{draft.mode=$('draft-mode').value;paint();};
  for(const [id,delta] of [['draft-up',5],['draft-down',-5]])$(id).onclick=()=>{draft.tempo=Math.max(30,Math.min(120,draft.tempo+delta));paint();};
@@ -70,7 +77,19 @@ document.addEventListener('DOMContentLoaded',()=>{
    }).catch(()=>{});
  }
  if(!['localhost','127.0.0.1'].includes(location.hostname))root.mountPrivateBooks(shelf);
+ const generate=document.createElement('button');
+ generate.className='bak-btn';generate.textContent='Generate my week';
+ $('draft-practice').before(generate);
+ generate.onclick=()=>{
+   if(root.DailyPractice.active){$('draft-status').textContent='Finish the timed session first.';return;}
+   if(root.PhraseBank.phraseFor(draft.phraseId).song){$('draft-status').textContent='Use Send routine for a standard, or choose a motif for your week.';return;}
+   try{
+     localStorage.setItem('gtab-plan-'+WeeklyPractice.start,JSON.stringify({...draft,mission:WeeklyPractice.current().index}));
+   }catch{$('draft-status').textContent='Could not save this week.';return;}
+   PracticeHistory.refresh();WeeklyPractice.loadToday();$('nav-import').click();
+ };
  root.mountStudyShelf(shelf);
+ root.WeeklyPractice.loadToday();
  root.mountPhraseLibrary({shelf,board,draft,send:()=>$('draft-practice').click(),goMix:()=>$('nav-prog').click()});
  let pendingKind='backing',sourceURL=null;const db=new Promise((resolve,reject)=>{const r=indexedDB.open('gtab-audio-library',1);r.onupgradeneeded=()=>r.result.createObjectStore('audio',{keyPath:'id'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
  async function all(){const d=await db;return new Promise((resolve,reject)=>{const r=d.transaction('audio').objectStore('audio').getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}

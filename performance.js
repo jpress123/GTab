@@ -95,7 +95,10 @@ window.addEventListener('pagehide',()=>{root.stopRoutine?.();close();});
     this.report('Mute your strings briefly · use headphones.','listening');
     const checked=await new Promise(resolve=>{this.cancelCheck=()=>resolve(false);this.timer=this.setTimer(()=>{if(id!==this.generation)return;analyser.getFloatTimeDomainData(raw);let energy=0,peak=0;for(let i=0;i<raw.length;i++){energy+=raw[i]*raw[i];peak=Math.max(peak,Math.abs(raw[i]));}const rms=Math.sqrt(energy/raw.length);
      if(checking){quiet.push(rms);if(quiet.length>=20){checking=false;this.cancelCheck=null;quiet.sort((a,b)=>a-b);this.noise=quiet[Math.floor(quiet.length*.9)];resolve(true);}return;}
-     const w=this.window;if(!w)return;const time=this.now();if(time>=w.end){this.window=null;const result=verdict(w.midi,w.samples,w.clipped);this.report(w.label+' · '+result.text,result.kind,w.meta);return;}if(time<w.start)return;if(peak>.98){w.clipped=true;return;}if(rms<Math.max(.008,this.noise*3))return;for(let i=0;i<down.length;i++)down[i]=(raw[i*2]+raw[i*2+1])/2;const p=this.detect(down,context.sampleRate/2);if(p.midi!==null&&Number.isFinite(p.midi))w.samples.push(p.midi);
+     const w=this.window;if(!w)return;const time=this.now();if(time>=w.end){this.window=null;const result=verdict(w.midi,w.samples,w.clipped);this.report(w.label+' · '+result.text,result.kind,w.meta,w.firstPitchMs);return;}if(time<w.start)return;if(peak>.98){w.clipped=true;return;}if(rms<Math.max(.008,this.noise*3))return;for(let i=0;i<down.length;i++)down[i]=(raw[i*2]+raw[i*2+1])/2;const p=this.detect(down,context.sampleRate/2);if(p.midi!==null&&Number.isFinite(p.midi)){
+       if(w.samples.length===0&&w.meta)w.firstPitchMs=Math.round(time-w.start+80);
+       w.samples.push(p.midi);
+     }
     },50);});if(!checked||id!==this.generation)return false;if(this.noise>.035)throw new Error('Too much background sound. Use headphones and try Play again.');this.ready=true;
     stream.getTracks().forEach(t=>t.onended=()=>{if(id!==this.generation)return;this.stop();this.report('Microphone disconnected. Tap Play to stop, then reconnect.','unclear');});return true;
    }catch(e){if(id!==this.generation)return false;this.stop();throw e;}

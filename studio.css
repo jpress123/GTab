@@ -107,3 +107,65 @@ html,body{overscroll-behavior-y:none}#app{height:100dvh;padding-bottom:env(safe-
 .ambient-lesson.memory-play .ambient-tab { visibility: hidden; }
 .ambient-lesson [data-hint][hidden] { display: none; }
 .day-study [data-open] { font-weight: 700; }
+
+/* Shared practice palette and tablet layout */
+#app { --accent:#dfbc80; --green:#e4c68d; --lime:#e4c68d; --bg:#1d1a17; --text:#f6e8cc; }
+#app #header {display:flex;align-items:center;flex-flow:row nowrap;min-height:56px;height:auto;padding:6px 2.5%;gap:5%;background:#1c1916}
+#app .app-title {color:#e9c580}
+#app .app-title:after,#app .mode-badge {display:none}
+#app .header-nav {display:flex;flex:1;justify-content:space-around;width:auto;gap:5px;margin:0}
+#app .nav-btn {min-height:44px;color:#dfd2bd;font-size:15px}
+#app .nav-btn.active {background:#493523;color:#ffdfa5}
+#app #lesson-screen {padding:10px 2vw;background:#211b17}
+#app .ambient-lesson {max-width:1220px;margin:auto}
+#app .ambient-stage {padding:12px;background:linear-gradient(135deg,#3c2c21,#291f18)}
+#app .ambient-controls {justify-content:center;flex-wrap:wrap;margin:6px 0;gap:8px}
+#app .ambient-controls [data-mode] {flex:1 1 90px;max-width:240px;background:#443325;color:#f7dfb6;border-color:#94764d}
+#app .ambient-controls [aria-pressed=true],#app .lesson-tools [aria-pressed=true] {background:#efc988;color:#281d13}
+#app .ambient-method {margin:0;max-width:none}
+#app .ambient-method summary {color:#e7c188;min-height:44px;font-size:16px}
+#app .ambient-road {display:grid;gap:4px;background:transparent;border:0}
+#app .ambient-road button {border:1px solid #936d49;border-radius:6px;font:24px Georgia;color:#eee1c0;background:#473628;min-height:46px}
+#app .ambient-road button.active {background:#a4542c;color:white;border-bottom:4px solid #f7cc7d}
+#app .ambient-stage [data-phrase-turn] {margin:6px auto;text-align:center;font-size:17px;color:#ffdead}
+#app .ambient-stage [data-cue]:empty {display:none}
+#app .ambient-neck svg {display:block;margin:auto;max-height:48vh!important}
+#app .ambient-neck .ambient-note {fill:#493927;font-weight:600}
+#app .ambient-neck .ambient-target {stroke:#ffcf63;filter:drop-shadow(0 1px 2px #3d2816)}
+#app .ambient-tab[hidden],#app .ambient-lesson [hidden] {display:none!important}
+#app .ambient-tab {background:#2a211c;scrollbar-color:#a17d50 #332920}
+.ambient-tab rect {fill:#49372b}
+.ambient-tab .active rect {fill:#985121}
+.lesson-tools,.weekly-results {display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px auto}
+.lesson-tools button,.landing-summary button,.day-study button,.ambient-lesson [data-recall],.ambient-lesson [data-today] {min-height:44px;padding:8px 16px;color:#f4dfba;background:#423224;border:1px solid #886945;border-radius:8px;font-size:16px;cursor:pointer}
+#app .day-study [data-open],#app .bak-btn:not(.red):not([data-mode]) {background:#e3bf81;color:#281c13}
+.pulse-rail {position:relative;display:grid;grid-template-columns:repeat(8,1fr);margin:0 6% 6px;padding:5px 0;border-top:2px solid #785939;color:#eed6ab;font:18px Georgia}
+.pulse-rail span:nth-child(even) {color:#bba889}
+.pulse-rail .current {color:#ffdda0;font-weight:bold}
+.pulse-rail i {position:absolute;top:-5px;width:10px;height:10px;border-radius:50%;background:#ffcb70}
+.ambient-lesson[data-turn=sing] :is(.note-trail,[data-ambient-dot],.ambient-tab),.memory-play .note-trail {visibility:hidden}
+.practice-focus #header,.practice-focus .ambient-method,.practice-focus .ambient-lesson>div:first-child {display:none!important}
+.practice-focus .ambient-lesson {background:#211b17;overflow:auto;padding:1vw}
+#app .day-study {background:#2b221b;border-color:#755d43;text-align:center;padding:16px}
+#app .day-study svg {margin:8px auto;width:min(100%,740px);max-height:31vh}
+#app .day-study h3 {font:26px Georgia;color:#ffe1ad;margin:8px}
+#app .day-study [data-assignment] {color:#d6bd94}
+#app .day-study h2 {margin:0;color:#e8c58c;font-size:16px}
+.weekly-results span {flex:1;min-width:90px;text-align:center;font-size:14px;color:#d2c0a1}
+.weekly-results b {display:block;font:23px Georgia;color:#f3d8a3;margin-top:6px}
+#app .week-schedule button[aria-pressed=true] {outline:2px solid #e8ba6f;background:#503a28;color:#fff0cc}
+#app :is(.workspace-details,.weekly-mission,.performance-review) summary {min-height:44px;line-height:1.5;padding:10px;color:#e8c38a}
+#app .workspace-details button {margin:4px;min-height:44px}
+#app .workspace-details a {display:inline-block;padding:12px 0;color:#edd19d}
+#app :is(.console-source,.phrase-browser) select {min-height:44px;max-width:100%;font-size:16px}
+@media(max-width:680px){
+ #app .app-title {display:none}
+ #app .nav-btn {font-size:13px;padding:6px}
+ #app .ambient-controls button {font-size:15px}
+ #app .ambient-road button {font-size:17px;padding:3px}
+ #app .ambient-stage {padding:7px}
+ .lesson-tools button {padding:6px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #app *,#app *:before,#app *:after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

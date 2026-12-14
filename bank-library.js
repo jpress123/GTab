@@ -15,6 +15,20 @@
       <a href="https://truefire.com/blues-guitar-lessons/kings-bb-king/c77">Blues phrasing · Andy Aledort</a> ·
       <a href="https://barryharrismethod.com/method/6.5">Surrounds · Harris workshops</a></details>`;
     shelf.querySelector('.workspace-title').after(section);
+    const goals=document.createElement('details');goals.className='workspace-details';
+    goals.innerHTML='<summary>Practice by goal</summary>';
+    for(const [goal,preset,key,phraseId,trackId] of [
+      ['Hear a common tone','minor',9,'triads-5',0],
+      ['Enclose a jazz target','sevenths',0,'harris-1',8],
+      ['Answer a blues call','blues',9,'blues-1',6],
+      ['Sing over a drone','minor',4,'licks-1',0],
+      ['Follow a standard','minor',9,'standard-summertime',9]
+    ]){
+      const button=document.createElement('button');button.className='bak-btn';button.textContent=goal;
+      button.onclick=()=>{stop();Object.assign(draft,{preset,key,phraseId,trackId,mode:preset==='minor'?'minor':'major',tempo:50,octaves:1});refresh();send();};
+      goals.append(button);
+    }
+    shelf.querySelector('.workspace-title').after(goals);
     const lessons=document.createElement('details');
     lessons.className='workspace-details';
     lessons.innerHTML='<summary>André Fludd · Keystone blues lessons</summary>';
@@ -40,11 +54,14 @@
     const get=q=>section.querySelector(q), family=get('[data-family]'), phrase=get('[data-phrase]'), track=get('[data-track]'),pattern=get('[data-pattern]'),msg=get('[data-message]');
     const boardPhrase=channel.querySelector('[data-board-phrase]'), boardTrack=backing.querySelector('[data-board-track]'),boardPattern=channel.querySelector('[data-board-pattern]');
     const option=(name,value)=>new Option(name,value);
-    for(const style of ['Triads','Blues','Harris','Enclosures','Licks','Jazz standards']){
-      const group=document.createElement('optgroup');group.label=style;
-      bank.phrases.filter(p=>p.style===style).forEach(p=>group.append(option(p.name,p.id)));
-      boardPhrase.append(group);
+    const stylePicker=family.cloneNode(true);
+    stylePicker.removeAttribute('data-family');stylePicker.setAttribute('aria-label','Phrase family');
+    boardPhrase.parentElement.before(stylePicker);
+    function boardOptions(){
+      const group=bank.phrases.filter(p=>p.style===stylePicker.value);
+      boardPhrase.replaceChildren(...group.map(p=>option(p.name,p.id)));
     }
+    stylePicker.onchange=()=>{boardOptions();boardPhrase.onchange();};
     boardPattern.innerHTML=pattern.innerHTML;
     function populate(){
       phrase.replaceChildren(...bank.phrases.filter(p=>p.style===family.value).map(p=>option(p.name,p.id)));
@@ -56,6 +73,7 @@
     }
     function refresh(){
       draft.phraseId=bank.phraseFor(draft.phraseId).id;
+      stylePicker.value=bank.phraseFor(draft.phraseId).style;boardOptions();
       boardPhrase.value=draft.phraseId;boardPattern.value=draft.rhythm||'lyrical';
       fillTracks(boardTrack,draft,draft.trackId);
       fillTracks(track,{...draft,phraseId:phrase.value},draft.trackId);

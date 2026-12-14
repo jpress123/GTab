@@ -82,11 +82,11 @@
     }).join('');
   }
   class Runner{
-    constructor({play,onStep=()=>{},onFinish=()=>{},setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id)}){Object.assign(this,{play,onStep,onFinish,setTimer,clearTimer});this.generation=0;this.running=false;this.speed=100;}
+    constructor({play,clock,onStep=()=>{},onFinish=()=>{},setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id)}){Object.assign(this,{play,clock,onStep,onFinish,setTimer,clearTimer});this.generation=0;this.running=false;this.speed=100;}
     start(events,{bpm=100,speed=100,repetitions=1}={}){
       this.stop();if(!events.length)return;
       this.events=events;this.bpm=Math.max(20,Math.min(300,Number(bpm)||100));this.setSpeed(speed);
-      this.repetitions=Math.max(1,Math.min(32,Math.floor(Number(repetitions)||1)));this.index=0;this.repeat=1;this.running=true;
+      this.repetitions=Math.max(1,Math.min(32,Math.floor(Number(repetitions)||1)));this.index=0;this.repeat=1;this.running=true;this.deadline=this.clock?.();
       this.tick(this.generation);
     }
     setSpeed(value){this.speed=Math.max(25,Math.min(200,Number(value)||100));}
@@ -94,16 +94,22 @@
       if(!this.running||generation!==this.generation)return;
       const duration=30000/(this.bpm*this.speed/100);
       this.play(this.events[this.index],duration/1000);this.onStep(this.index,this.repeat,this.repetitions);
+      let delay=duration;
+      if(this.clock){
+        const now=this.clock();
+        this.deadline=Math.max(this.deadline+duration,now+duration*.5);
+        delay=this.deadline-now;
+      }
       this.timer=this.setTimer(()=>{
         if(!this.running||generation!==this.generation)return;
         this.index++;
         if(this.index===this.events.length){this.index=0;this.repeat++;}
         if(this.repeat>this.repetitions){this.running=false;this.onFinish();return;}
         this.tick(generation);
-      },duration);
+      },delay);
     }
     pause(){if(!this.running)return;this.running=false;this.paused=true;this.generation++;this.clearTimer(this.timer);}
-    resume(){if(!this.paused)return;this.paused=false;this.running=true;this.tick(++this.generation);}
+    resume(){if(!this.paused)return;this.paused=false;this.running=true;this.deadline=this.clock?.();this.tick(++this.generation);}
     stop(){this.paused=false;this.running=false;this.generation++;if(this.timer!==undefined)this.clearTimer(this.timer);}
   }
   root.PracticePatterns={parse,interval,noteName,sequence,board,tabs,Runner,INTERVALS,COLORS};
