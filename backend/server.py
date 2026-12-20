@@ -21,6 +21,8 @@ DATA = Path(os.environ.get('GTAB_DATA_DIR', ROOT / '.gtab-data')).resolve()
 DESKTOP = os.environ.get('GTAB_DESKTOP') == '1'
 LIBRARY = Path(os.environ.get('GTAB_LIBRARY_DIR', ROOT / 'Library'))
 BUNDLED_MODEL = ROOT / 'model-cache'
+SYNC_KEY = DATA.parent / 'sync-v1.key'
+SYNC_ORIGIN = 'https://gtab-jp-practice-sync.jpress1.chatgpt.site'
 MAX_UPLOAD = 100 * 1024 * 1024
 MAX_JOBS = 3
 MAX_RETAINED = 8
@@ -160,10 +162,10 @@ class Handler(BaseHTTPRequestHandler):
     def end_headers(self):
         self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
         if DESKTOP:
-            # No remote runtime assets, telemetry or API requests from the offline app.
+            # All audio and runtime assets stay local. Only encrypted sync can go online.
             self.send_header('Content-Security-Policy',
                 "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; "
-                "connect-src 'self' blob: data:; media-src 'self' blob: data:; img-src 'self' blob: data:; "
+                f"connect-src 'self' blob: data: {SYNC_ORIGIN}; media-src 'self' blob: data:; img-src 'self' blob: data:; "
                 "worker-src 'self' blob:; frame-ancestors 'none'; object-src 'none'")
             self.send_header('Referrer-Policy', 'no-referrer')
         super().end_headers()
@@ -252,6 +254,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/':
             path = '/index.html'
         if path in ('/index.html', '/studio.css', '/workspace.css', '/studio-ui.js',
+                    '/sync-model.js', '/device-sync.js',
                     '/Tone.js', '/coach.js', '/performance-view.js', '/audio-engine.js', '/stem-client.js', '/guitar-notation.js', '/practice-patterns.js', '/practice-ui.js', '/routine.js', '/performance.js', '/dashboard.js', '/levels.js', '/session-data.js', '/practice-focus.js', '/daily-practice.js', '/weekly-path.js', '/jazz-standards.js', '/phrase-bank.js', '/bank-library.js', '/book-library.js', '/private-study.js') or re.fullmatch(r'/assets/samples/(?:guitar-acoustic|bass-electric)/[A-G][s]?[1-5]\.mp3', path) or path in ('/assets/samples/LICENSE.md','/assets/samples/ATTRIBUTION.md'):
             return self.send_file(ROOT / path.lstrip('/'))
         self.reply(404, {'error': 'Not found.'})
@@ -259,6 +262,35 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed() or self.headers.get('X-GTab-Request') != '1':
             return self.reply(403, {'error': 'Local same-origin request required.'})
+        if DESKTOP and self.path in ('/api/sync-key', '/api/pair-qr'):
+            if self.headers.get('Origin') != f'http://127.0.0.1:{self.server.server_port}':
+                return self.reply(403, {})
+            if self.path == '/api/sync-key':
+                try:
+                    key = SYNC_KEY.read_text('ascii')
+                except OSError:
+                    return self.reply(404, {})
+                if not re.fullmatch(r'[A-Za-z0-9_-]{43}', key):
+                    return self.reply(503, {})
+                return self.reply(200, {'key': key})
+            if self.headers.get('Content-Length') != '16':
+                return self.reply(400, {})
+            self.connection.settimeout(4)
+            code = self.rfile.read(16)
+            if not re.fullmatch(rb'[A-HJ-NP-Z2-9]{16}', code):
+                return self.reply(400, {})
+            try:
+                png = subprocess.run([ROOT.parent / 'PairQR'], input=code, capture_output=True,
+                                     timeout=5, check=True).stdout
+            except (OSError, subprocess.SubprocessError):
+                return self.reply(503, {})
+            self.send_response(200)
+            self.send_header('Content-Type', 'image/png')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Content-Length', str(len(png)))
+            self.end_headers()
+            self.wfile.write(png)
+            return
         if urlsplit(self.path).path != '/api/jobs':
             return self.reply(404, {'error': 'Not found.'})
         try:

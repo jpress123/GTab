@@ -1,18 +1,37 @@
 (function(){
-const key='gtab-practice-history';let history=[],undoHistory=null,storageWarning='';
-function persist(next){try{localStorage.setItem(key,JSON.stringify(next));storageWarning='';return true;}catch{storageWarning='Could not save. Download a backup before closing.';return false;}}
+const key='gtab-practice-history',removals='gtab-sync-removals';
+let history=[],removed=[],undoHistory=null,storageWarning='';
+try{removed=JSON.parse(localStorage.getItem(removals)||'[]');}catch{}
+function markRestored(rows){
+ const cleared=new Map(removed);
+ return rows.map(row=>cleared.has(row.id)?{...row,restoredAt:Math.max(Date.now(),cleared.get(row.id)+1)}:row);
+}
+function persist(next,sync=true){
+ try{
+   const changes=JSON.stringify(removed);
+   if(localStorage.getItem(removals)!==changes)localStorage.setItem(removals,changes);
+   localStorage.setItem(key,JSON.stringify(next));storageWarning='';
+   if(sync)window.DeviceSync?.changed();
+   return true;
+ }catch{storageWarning='Could not save. Download a backup before closing.';return false;}}
 try{const data=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(data))history=data.map(s=>SessionData.validateSession(s));}catch{}
 function render(){const host=document.getElementById('progress-dashboard');if(!host)return;
  host.innerHTML='<div id="dashboard-phrase"></div><div id="weekly-home"></div><details class="history-tools"><summary>Timed sessions</summary><div id="paired-home"></div></details><details class="history-tools"><summary>Progress & history</summary><div id="session-list"></div></details><details class="history-tools"><summary>Backup & restore</summary><button class="bak-btn small" id="history-export">Download backup</button><label class="bak-btn small">Restore backup<input id="history-import" type="file" accept="application/json,.json"></label><p id="history-message" role="status"></p><button class="bak-btn small red" id="history-undo" hidden>Undo clear</button><button class="bak-btn small red" id="history-clear">Clear history</button></details><details class="history-tools"><summary>Free practice</summary><p class="notation-help">Explore without changing this week’s assignment. Free takes do not unlock the weekly path.</p><button class="bak-btn small" id="dashboard-continue">Open Mixing Board</button></details>';
+ window.DeviceSync?.mount(host);
  WeeklyPractice.mount(document.getElementById('weekly-home'));const phrase=document.querySelector('#weekly-home .weekly-habits');if(phrase){phrase.open=true;document.getElementById('dashboard-phrase').append(phrase);}DailyPractice.mount(document.getElementById('paired-home'));
  const list=document.getElementById('session-list');if(!history.length)list.textContent='Your first bridge starts this week.';
  history.slice().reverse().forEach(s=>{const row=document.createElement('p');row.className='session-row';row.textContent=new Date(s.at).toLocaleDateString()+' · '+(s.sessionKind||s.exercise||'Free practice')+' · '+Math.round(s.seconds/6)/10+' min · '+(s.completed?'Complete':'In progress')+(s.bridgePassed?' · ★ Bridge badge':'')+(s.reflection?' · '+s.reflection:'');list.append(row);});
  document.getElementById('dashboard-continue').onclick=()=>document.getElementById('nav-prog').click();
- document.getElementById('history-clear').hidden=!history.length;document.getElementById('history-clear').onclick=()=>{undoHistory=history.slice();history=[];persist(history);render();};
- document.getElementById('history-undo').hidden=!undoHistory;document.getElementById('history-undo').onclick=()=>{history=SessionData.merge(history,undoHistory||[]);undoHistory=null;persist(history);render();};
+ document.getElementById('history-clear').hidden=!history.length;document.getElementById('history-clear').onclick=()=>{if(window.DeviceSync?.paired&&!confirm('Clear these sessions on all paired devices? You can undo here.'))return;
+   const before=removed,deleted=new Map(removed);
+   for(const row of history)deleted.set(row.id,Math.max(Date.now(),row.restoredAt+1));
+   removed=[...deleted];
+   if(!persist([])){removed=before;document.getElementById('history-message').textContent=storageWarning;return;}
+   undoHistory=history.slice();history=[];render();};
+ document.getElementById('history-undo').hidden=!undoHistory;document.getElementById('history-undo').onclick=()=>{history=SessionData.merge(history,markRestored(undoHistory||[]));undoHistory=null;persist(history);render();};
  document.getElementById('history-message').textContent=storageWarning;
  document.getElementById('history-export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({format:'gtab-practice',version:1,sessions:history},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='gtab-practice-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);};
- document.getElementById('history-import').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>5000000)throw Error('Backup exceeds 5 MB.');const imported=SessionData.parseBackup(await file.text());const next=SessionData.merge(history,imported);if(!persist(next))throw Error(storageWarning);history=next;render();}catch(error){document.getElementById('history-message').textContent=error.message;}};
+ document.getElementById('history-import').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>5000000)throw Error('Backup exceeds 5 MB.');const imported=SessionData.parseBackup(await file.text());const next=SessionData.merge(history,markRestored(imported));if(!persist(next))throw Error(storageWarning);history=next;render();}catch(error){document.getElementById('history-message').textContent=error.message;}};
 }
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&window.WeeklyPractice&&window.AmbientLesson?.configure&&!window.DailyPractice?.active){
@@ -21,7 +40,19 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 let loadedDate=new Date().toDateString();
-window.PracticeHistory={get sessions(){return history.slice();},refresh:render,passBridge(id){const row=history.find(s=>s.id===id);if(row&&WeeklyModel.evidence(history,row.weekMission).ready){row.bridgePassed=true;persist(history);render();}},reflect(id,text){const row=history.find(s=>s.id===id);if(row){row.reflection=String(text).slice(0,400);persist(history);render();}},add(session){const saved=SessionData.validateSession(session);history=SessionData.merge(history,[saved]);
+window.PracticeHistory={
+ syncState(){return {version:1,week:WeeklyPractice.syncState(),sessions:history,removed};},
+ acceptSync(next){
+   const scheduleChanged=!GTabSyncModel.equal(next.week,WeeklyPractice.syncState());
+   const before=removed;
+   removed=next.removed;
+   if(!persist(next.sessions,false)){removed=before;throw Error('storage');}
+   history=next.sessions;
+   if(scheduleChanged)WeeklyPractice.applySchedule(next.week);
+   render();
+   if(scheduleChanged)WeeklyPractice.loadToday();
+ },
+ get sessions(){return history.slice();},refresh:render,passBridge(id){const row=history.find(s=>s.id===id);if(row&&WeeklyModel.evidence(history,row.weekMission).ready){row.bridgePassed=true;persist(history);render();}},reflect(id,text){const row=history.find(s=>s.id===id);if(row){row.reflection=String(text).slice(0,400);row.reflectionAt=Math.max(Date.now(),row.reflectionAt+1);persist(history);render();}},add(session){const saved=SessionData.validateSession(session);history=SessionData.merge(history,[saved]);
  if(saved.curriculum==='ambient-v1'&&Number.isInteger(saved.weekMission)&&saved.settings.mode==='play'&&GTabCoach.review(history,saved.weekMission).mastered)saved.bridgePassed=true;
  persist(history);render();}};
 document.addEventListener('DOMContentLoaded',()=>{

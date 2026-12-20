@@ -8,9 +8,25 @@ Open **GTab.app** from your Applications folder. The app opens [GTab Local](http
 
 The app includes the lessons, guitar and bass samples, Python runtime and six-stem model. No first-run download is required. Links to external courses and videos still need internet access. Keep personal MP3s under `~/Library/Application Support/GTab/Library/Guitar Soloing Pro/Book 1` and `Book 2`. Separation jobs use the adjacent `GTab/Jobs` folder.
 
-Use the same browser profile for each session. The Mac app and the public website have separate browser storage. **Dashboard → Backup & restore** transfers session history. Audio recordings stay in the original browser.
+Keep using the same browser profile. Each device has its own local copy and can sync with the other after pairing. **Dashboard → Backup & restore** also transfers session history manually. Audio recordings stay in the original browser.
 
 To shift the seven-day cycle, open **Dashboard → Reset dates**, choose a first day and select **Apply dates**. The two hour-long sessions follow the final day. **Use Sundays** restores the Sunday to Saturday schedule. Changing dates keeps your lesson, history, XP and recordings.
+
+## Pair the iPad once
+
+1. Open **GTab Local → Dashboard → Device sync → Pair iPad** on the Mac while online.
+2. Scan the QR code with your iPad camera and tap **Connect**. If you normally practice in a Home Screen app or a different browser, open **Dashboard → Device sync** there and enter the Mac code instead. It works once for ten minutes. Keep it private.
+3. Both dashboards show **Synced** after a successful exchange. Use **Sync now** before switching devices if you just finished playing.
+
+Paired devices merge sessions by ID, including scores, reflections and earned badges. The latest explicit date change wins. Keep both devices’ clocks accurate. Your selected week follows the existing unlock rules. The active timer, Mixing Board drafts, custom arrangements, imported tracks, audio recordings and microphone data stay local. A confirmed **Clear history** applies to the listed sessions across paired devices. **Undo clear** restores them.
+
+You can practice offline. When GTab is open it checks after saves, on reconnect, on returning to the app and about every 30 seconds. Reopen GTab if the browser was suspended or closed. Changes from the other device can wait until playback, a recording or a timed session finishes. **Pause sync** on Mac or **Unlink device** in the paired browser to stop updates. Local unlinking does not revoke other devices. Clearing website data requires pairing again.
+
+### Sync service maintenance
+
+The Mac keeps its private key in the user’s GTab Application Support folder. Never commit or share this key. The web build contains no device credentials. The paired browser keeps a key in its website storage. The only external API allowed by the desktop content policy is the dedicated sync service. Its separate Sites source repository holds the Worker. The service stores encrypted data and uses conditional writes to prevent concurrent changes overwriting a session.
+
+For a new group, run `python3 scripts/setup_sync.py` on the intended Mac and set its verifier as the service secret `GTAB_ACCESS_DIGEST` before deploying the matching Worker. Existing installations reuse their key across updates. A different key cannot decrypt an existing archive. Keep the original key and an offline backup before replacing a Mac.
 
 ## Start from source
 
@@ -40,7 +56,7 @@ python3 scripts/build_mac.py --output "$HOME/Applications/GTab.app" \
   --model .gtab-data/model-cache/hub/checkpoints/5c90dfd2-34c22ccb.th
 ```
 
-The build verifies imports and signs the app locally. It excludes personal recordings, practice history and course files.
+To refresh an existing bundle, run `python3 scripts/build_mac.py --from-app ~/Applications/GTab.app --output /path/to/new/GTab.app` and replace the app after quitting it. The build verifies imports and signs the app locally. It excludes personal recordings, practice history and course files.
 
 ## Separate and practice
 

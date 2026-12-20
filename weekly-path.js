@@ -293,11 +293,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWeekSam
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('.day-study'))stopWeekSample();},true);
 
 const pathKey='gtab-weekly-path';
-let chosen=null,anchor=null,carried=null;
+let chosen=null,anchor=null,carried=null,datesAt=0;
 try{
  const saved=JSON.parse(localStorage.getItem(pathKey));
  if(Number.isInteger(saved?.index)&&saved.index>=0&&saved.index<24){
    chosen=saved.index;
+   if(Number.isSafeInteger(saved.datesAt))datesAt=saved.datesAt;
    if(localDay(saved.anchor))anchor=saved.anchor;
    if(localDay(saved.carried?.start))carried=saved.carried;
  }
@@ -309,11 +310,11 @@ function current(){
  chosen=Math.min(chosen,available);
  return mission(chosen);
 }
-function persist(nextAnchor=anchor,nextPlan=carried){
+function persist(nextAnchor=anchor,nextPlan=carried,edited=datesAt){
  const start=calendar(nextAnchor).start;
  if(nextPlan?.start!==start||nextPlan?.plan?.mission!==chosen)nextPlan=null;
- localStorage.setItem(pathKey,JSON.stringify({index:chosen,start,calendar:'sun-2026-11-15',anchor:nextAnchor,carried:nextPlan}));
- anchor=nextAnchor;carried=nextPlan;
+ localStorage.setItem(pathKey,JSON.stringify({index:chosen,start,calendar:'sun-2026-11-15',anchor:nextAnchor,carried:nextPlan,datesAt:edited}));
+ anchor=nextAnchor;carried=nextPlan;datesAt=edited;
 }
 function weekPlan(start,index){
  if(carried?.start===start&&carried.plan?.mission===index)return carried.plan;
@@ -364,14 +365,22 @@ function dateControls(node,week){
    if(!localDay(input.value)){error.textContent='Choose a start date.';return;}
    const next=input.value===calendar(null).start?null:input.value;
    const start=calendar(next).start,plan=weekPlan(week.start,chosen);
-   try{persist(next,plan?{start,plan}:null);}
+   try{persist(next,plan?{start,plan}:null,Math.max(Date.now(),datesAt+1));root.DeviceSync?.changed();}
    catch{error.textContent='Could not save dates. Check browser storage.';return;}
    dialog.close();refresh();root.WeeklyPractice.loadToday();
    const control=document.querySelector('[data-reset-dates]');
    control?.focus({preventScroll:true});
  };
 }
-root.WeeklyPractice={current,savePlan,get start(){return calendar(anchor).start;},schedule:date=>calendar(anchor,date),
+root.WeeklyPractice={current,savePlan,
+ syncState(){return {index:current().index,anchor,datesAt};},
+ applySchedule(next){
+   const old=chosen,plan=weekPlan(calendar(anchor).start,old);
+   const start=calendar(next.anchor).start;
+   chosen=Math.min(next.index,unlocked(history()));
+   try{persist(next.anchor,plan&&old===chosen?{start,plan}:null,next.datesAt);}
+   catch(e){chosen=old;throw e;}
+ },get start(){return calendar(anchor).start;},schedule:date=>calendar(anchor,date),
 mount(host){
  const m=current(),rows=history(),e=evidence(rows,m.index),week=calendar(anchor);
  const started=week.start,start=week.dates[0],end=week.dates[6],next=shiftDay(start,7);
@@ -416,7 +425,7 @@ mount(host){
 
  document.getElementById('weekly-check').onclick=()=>document.getElementById('weekly-assessment').hidden=false;
  document.getElementById('bridge-claim').onclick=()=>{if(!['bridge-review','bridge-sing','bridge-land','bridge-space'].every(id=>document.getElementById(id).checked)){document.getElementById('bridge-result').textContent='Complete the test, then check the skills you demonstrated. Repeat this week’s focus if needed; your rewards stay earned.';return;}const fresh=evidence(history(),m.index);if(!fresh.ready||fresh.passed)return;root.PracticeHistory.passBridge(fresh.sessions.at(-1).id);};
- if(document.getElementById('weekly-next'))document.getElementById('weekly-next').onclick=()=>{if(!canAdvance||root.DailyPractice?.active)return;chosen++;refresh();root.WeeklyPractice.loadToday();};
+ if(document.getElementById('weekly-next'))document.getElementById('weekly-next').onclick=()=>{if(!canAdvance||root.DailyPractice?.active)return;chosen++;refresh();root.WeeklyPractice.loadToday();root.DeviceSync?.changed();};
  try{persist();}catch{}
  }};
 })(typeof window==='undefined'?globalThis:window);
@@ -922,6 +931,7 @@ mount(host){
  variation=(variation+1)%bank.phrases.filter(p=>p.style===bank.phraseFor(config.phraseId).style).length;octave=0;begin(next);};rhythm.onchange=()=>{resetRange();if(mode)begin(mode);else redraw();};function tempo(delta){speed.value=Math.max(30,Math.min(120,+speed.value+delta));$('[data-bpm]').textContent=speed.value+' BPM';runner.bpm=+speed.value;runner.setSpeed(100);paint();}$('[data-slower]').onclick=()=>tempo(-5);$('[data-faster]').onclick=()=>tempo(5);
  $('[data-key]').onchange=()=>{const next=mode;config=settings({...config,key:+$('[data-key]').value});octave=0;if(next)begin(next);else redraw();};
  $('[data-pause]').onclick=()=>{if(!mode)return;if(paused){paused=false;runner.resume();}else{paused=true;view.halt();rail.getAnimations({subtree:true}).forEach(a=>a.pause());listener.suspend();runner.pause();voice?.releaseAll?.();}paint();};let lastTurn='listen';$('[data-repeat]').onclick=()=>begin(mode||lastTurn);
+ root.AmbientLesson.busy=()=>!!mode;
  root.AmbientLesson.notes=()=>melody(rhythm.value,variation,config);
  root.AmbientLesson.chords=()=>harmony(config);
  root.AmbientLesson.score=()=>tab(rhythm.value,0,variation,config,0);

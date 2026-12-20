@@ -428,3 +428,17 @@ html,body,#app {background:var(--base);color:var(--ink);font:15px/1.45 var(--fon
   #app .header-nav .nav-btn {height:48px}
 }
 #app .app-title small {color:var(--blue);font:550 12px var(--font-body);letter-spacing:0;border:1px solid #33536c;border-radius:6px;padding:4px 6px}
+
+/* Pairing stays in the dashboard, away from the practice transport. */
+#app .device-sync [hidden] {display:none!important}
+#app .device-sync [data-state] {margin-left:12px;color:var(--blue);font:500 14px var(--font-body)}
+#app .sync-body {max-width:620px;padding:4px 0 14px}
+#app .sync-body p {margin:4px 0 14px;font:400 15px/1.4 var(--font-body)}
+#app .sync-body label {display:block;font:500 15px var(--font-body)}
+#app .sync-row,#app [data-ticket] {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+#app .sync-row input {flex:1;min-width:190px;min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--base);color:var(--ink);padding:8px 12px;font:16px ui-monospace,monospace}
+#app [data-ticket] {padding:16px 0;gap:20px}
+#app [data-ticket] div {flex:1;min-width:224px}
+#app [data-ticket] img {border-radius:8px;image-rendering:pixelated}
+#app [data-code] {display:block;font:600 clamp(16px,3vw,21px) ui-monospace,monospace;color:var(--ink);user-select:all;margin-bottom:10px}
+#app .device-sync [data-error] {display:block;color:var(--amber);font-size:14px}

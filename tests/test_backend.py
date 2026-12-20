@@ -56,6 +56,21 @@ class BackendTests(unittest.TestCase):
             self.assertEqual((status, data), (206, expected))
         self.assertEqual(self.request('GET', path, headers={'Range': 'bytes=999999999-'})[0], 416)
 
+    def test_pairing_requires_installed_app_and_same_origin(self):
+        origin = f'http://127.0.0.1:{self.server.server_port}'
+        headers = {'Origin':origin, 'X-GTab-Request':'1'}
+        endpoint = '/api/sync-key'
+        self.assertEqual(self.request('POST', endpoint, headers=headers)[0],404)
+        key = Path(self.temp.name) / 'device.key'
+        key.write_text('a'*43)
+        with patch('backend.server.DESKTOP',True), patch('backend.server.SYNC_KEY',key):
+            self.assertEqual(self.request('GET',endpoint)[0],404)
+            for h in ({'Origin':origin},{'X-GTab-Request':'1'},dict(headers,Origin='https://example.org')):
+                self.assertEqual(self.request('POST',endpoint,headers=h)[0],403)
+            self.assertEqual(self.request('POST',endpoint,headers=headers)[0],200)
+            self.assertEqual(self.request('POST','/api/pair-qr',b'not-an-invite',headers)[0],400)
+        key.unlink()
+
     def test_origin_and_host_rejected(self):
         self.assertEqual(self.request('GET', '/api/health', headers={'Host':'evil.example'})[0], 403)
         self.assertEqual(self.request('POST', '/api/jobs', b'abc', {'Origin':'https://evil.example','X-GTab-Request':'1'})[0], 403)
