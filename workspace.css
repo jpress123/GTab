@@ -1,0 +1,402 @@
+/* Shared workspace layout and controls */
+:root {
+  color-scheme:dark;
+  --font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --font-display:var(--font-body);
+  --base:#0e1217;
+  --card:#171e26;
+  --raised:#202935;
+  --line:#303c49;
+  --muted:#a4b2c1;
+  --ink:#edf3f9;
+  --blue:#82ceff;
+  --tint:#18344a;
+  --mint:#81dfb0;
+  --amber:#ffd28b;
+  --text-light:var(--ink);
+  --text-dark:var(--base);
+  --tweed-beige:var(--blue);
+  --vintage-cream:var(--ink);
+  --chrome:var(--muted);
+  --ox-blood:var(--tint);
+  --panel-bg:var(--card);
+  --panel-bg2:var(--raised);
+  --deep-black:var(--base);
+  --measure:1060px;
+  --edge:max(3vw,env(safe-area-inset-left),env(safe-area-inset-right));
+  --pad:clamp(15px,2vw,24px);
+}
+html,body,#app {background:var(--base);color:var(--ink);font:15px/1.45 var(--font-body)}
+#app :is(button,select,summary,.bak-btn) {touch-action:manipulation;cursor:pointer}
+#app [hidden] {display:none!important}
+#app :is(button,input,a,select,summary,[role=button]):focus-visible {outline:3px solid var(--blue);outline-offset:3px}
+#app .ui-icon {display:inline-block;width:18px;height:18px;margin:0;flex:none;vertical-align:middle;pointer-events:none}
+#app #header {
+  padding:max(0px,env(safe-area-inset-top)) max(var(--edge),(100vw - var(--measure))/2) 0;
+  min-height:0;flex:none;flex-wrap:nowrap;gap:4vw;box-shadow:none;background:#12181f;border-bottom:1px solid #26313c;
+}
+#app .app-title {display:flex;align-items:center;gap:9px;color:var(--ink);font:740 24px/1 var(--font-body);letter-spacing:-1px}
+#app .app-title svg {color:var(--blue);width:28px}
+#app .header-nav {display:flex;flex:1;align-self:stretch;justify-content:flex-end;gap:clamp(14px,3.8vw,50px)}
+#app .header-nav .nav-btn {
+  display:flex;align-items:center;justify-content:center;gap:8px;position:relative;padding:0 1px;
+  height:64px;font:550 14px var(--font-body);background:none;box-shadow:none;border:0;
+  color:var(--muted);letter-spacing:0;white-space:nowrap;text-transform:none;
+}
+#app .header-nav .nav-btn.active {color:var(--blue)}
+#app .header-nav .nav-btn.active:after {content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:3px;background:currentColor}
+#app :is(#lesson-screen,#import-screen,#prog-screen,#export-screen) {
+  min-height:0;flex-flow:column nowrap;align-items:stretch;justify-content:flex-start;
+  padding:28px var(--edge) max(40px,env(safe-area-inset-bottom));background:var(--base);gap:10px;
+  overflow:auto;scrollbar-color:var(--line) var(--base);transition:none;
+}
+#app .screen.active>:is(section,div,details),#app .ambient-lesson,#app #progress-dashboard {
+  width:100%;align-self:center;min-width:0;flex-shrink:0;max-width:var(--measure);margin:0 auto!important;
+}
+#app .screen :is(button,.bak-btn) {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  background:var(--raised);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:9px 15px;
+  font:580 14px/1.25 var(--font-body);letter-spacing:0;text-transform:none;
+  color:var(--ink);box-shadow:none;text-shadow:none;transform:none;
+}
+#app .screen :is(select,input[type=number],input[type=text]) {
+  font:500 15px/1.3 var(--font-body);color:var(--ink);border:1px solid #354352;box-shadow:none;
+  border-radius:9px;background-color:#10171f;min-height:44px;max-width:100%;padding:7px 10px;cursor:pointer;
+}
+#app .screen select {background-image:none;appearance:auto;text-transform:none;letter-spacing:0}
+#app .screen input {accent-color:var(--blue)}
+#app .screen :is(input[type=range],input[type=checkbox]) {cursor:pointer}
+#app .screen input[type=checkbox] {width:18px;height:18px;vertical-align:middle}
+#app .screen :is(button:disabled,select:disabled) {opacity:.43;cursor:default}
+#app .screen .red {color:#ffaeaa;border-color:#753e45;background:#301f25}
+#app .screen button:is([aria-pressed=true],.active) {color:var(--blue);background:var(--tint);border:1px solid #538cb0;box-shadow:none}
+#app .screen button:is(.primary,[data-open],[data-practice]),
+#app .ambient-lesson[data-turn=idle] [data-mode=listen] {
+  background:var(--blue);color:#091e2f;border-color:transparent;
+}
+#app .screen a {color:var(--blue);text-underline-offset:3px}
+#app :is(h1,h2,h3,h4,.panel-title,.eyebrow) {font-family:var(--font-display);color:var(--ink);text-transform:none;text-shadow:none;letter-spacing:-.025em}
+#app .screen .eyebrow {font:600 13px/1.3 var(--font-body);color:var(--muted);margin:0;letter-spacing:0}
+#app .workspace-title {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 0 10px}
+#app .workspace-title h1,#app .solo-head h2,#app .day-study h3 {
+  font:650 clamp(26px,3vw,34px)/1.15 var(--font-display);margin:0;letter-spacing:-.04em;color:var(--ink)
+}
+#app .screen details {
+  background:var(--card);color:var(--muted);border:1px solid #27323d;border-radius:12px;box-shadow:none;
+  margin:9px 0;padding:0 var(--pad);font:14px/1.55 var(--font-body);text-align:left;
+}
+#app .screen details[open] {padding-bottom:var(--pad)}
+#app .screen details>summary {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;min-height:52px;
+  padding:12px var(--pad);margin:0 calc(-1 * var(--pad));color:var(--ink);font:550 15px/1.4 var(--font-body);
+}
+#app summary::-webkit-details-marker {display:none}
+#app .screen summary:after {content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-right:3px;flex:none}
+#app .screen details[open]>summary:after {transform:rotate(225deg)}
+#app .screen details[open]>summary {color:var(--blue);margin-bottom:8px}
+#app .screen :is(.panel,.transport,.routine-panel,.paired-session,.library-audio-card:where(:not(.phrase-browser)),.learning-phase,.lib-item,.upload-zone,.tab-view,.fretboard-card,.pattern-card,.landing-summary) {
+  background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:none;color:var(--ink);
+}
+#app .screen :is(.notation-help,.panel-sub,.stem-detail,.sample-credit,.history-tools p,.weekly-mission p,.pattern-heading p) {color:var(--muted)}
+@media(hover:hover){
+  #app .screen button:not(:disabled):hover {filter:brightness(1.17);border-color:#6496b8}
+  #app .header-nav button:hover,#app .screen summary:hover {color:var(--blue)}
+}
+#app .screen button:not(:disabled):active {filter:brightness(.88)}
+
+/* The lesson keeps its geometry while playback advances. */
+#app #lesson-screen {padding-top:18px}
+#app .ambient-lesson {display:flex;flex-direction:column}
+#app .ambient-lesson .solo-recall {order:3}
+#app .ambient-lesson .ambient-method {order:5}
+#app .ambient-lesson .ambient-method button {margin:10px 5px 0 0}
+#app .ambient-lesson .ambient-method a {display:inline-block;padding:10px 0}
+#app .ambient-tempo {display:flex;align-items:center;text-align:center}
+#app .lesson-tools {display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
+#app .ambient-lesson,#app .ambient-stage {background:none;color:var(--ink);text-align:left;padding:0;box-shadow:none}
+#app .solo-head {display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:90px;padding:0;margin:0 0 18px;border:none}
+.lesson-heading {min-width:0}
+.lesson-meta,.key-line {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#app .lesson-meta small,#app .day-study h2 {font:700 11px/1.35 var(--font-body);color:var(--blue);text-transform:uppercase;letter-spacing:.12em}
+#app .key-line {font:13px var(--font-body);padding-left:10px;border-left:1px solid #405060}
+#app .key-line b {color:var(--ink);font-weight:550}
+#app .key-line strong {font-weight:600;color:var(--blue)}
+#app .solo-head h2 {margin:5px 0}
+#app .ambient-stage :is([data-phrase-turn],[data-cue]) {display:inline;margin:0;text-align:left;color:var(--muted);font:450 15px/1.4 var(--font-body)}
+#app .ambient-stage [data-cue]:not(:empty) {color:var(--blue);margin-left:10px;font-weight:600}
+#app .ambient-stage [data-cue][data-feedback=hit] {color:var(--mint)}
+#app .fingering svg {display:block;width:100%}
+#app .fingering {flex:none;overflow:hidden;position:relative;background:none;width:clamp(145px,23%,205px);border-radius:11px}
+#app .fingering span {position:absolute;left:5px;bottom:5px;font-size:13px;color:var(--ink);background:#0e151df5;border-radius:5px;padding:1px 7px}
+#app .ambient-lesson.memory-play .fingering {display:none}
+#app .ambient-lesson:not(.memory-play) .solo-head:has([data-hint]:not([hidden])) .fingering {margin-left:auto}
+#app .ambient-controls,#app .ambient-stage .ambient-chart {display:flex;flex-wrap:nowrap;align-items:center;gap:10px;margin:0 0 12px}
+.turn-selector {display:flex;gap:7px;flex:1;max-width:420px;margin-right:auto}
+#app .ambient-controls [data-mode] {transition:filter .12s ease;font-size:16px;flex:1;min-width:0;padding:10px 8px;min-height:46px}
+#app [data-mode][aria-pressed=true] .ui-icon:first-child,#app [data-mode]:not([aria-pressed=true]) .ui-icon:nth-child(2) {display:none}
+#app .ambient-controls [data-mode][aria-pressed=true] {background:var(--blue);color:#081f30;border-color:var(--blue)}
+#app .ambient-controls .ambient-tempo {gap:0;flex:none;background:var(--card);border:1px solid var(--line);border-radius:10px}
+#app .ambient-controls .ambient-tempo button {width:44px;font-size:21px;padding:0;color:var(--ink);font-weight:400;background:none;border:none}
+#app .ambient-controls .ambient-tempo output {min-width:68px;color:var(--ink);font:570 14px var(--font-body);font-variant-numeric:tabular-nums}
+#app .screen :is(.setup-trigger,.ambient-chart>button,.dialog-top button,[data-dismiss]) {width:46px;min-height:46px;flex:none;padding:0}
+#app .ambient-stage .ambient-road {display:grid;flex:1;gap:6px;min-width:0}
+#app .screen .ambient-road button {height:46px;border-radius:9px;font:570 20px var(--font-body);padding:0 2px;background:var(--card);color:var(--muted)}
+#app .ambient-road button.active {color:var(--blue);border:1px solid #558eb2;background:var(--tint)}
+#app .performer circle {stroke:white;filter:drop-shadow(0 0 6px #83ccff)}
+#app .ambient-neck [data-landing-hit][visibility=visible] {stroke:var(--mint);stroke-width:3;fill:#206939}
+#app .ambient-neck {overflow:hidden;background:#151d26;border:1px solid var(--line);border-radius:14px 14px 0 0}
+#app .ambient-neck svg {display:block;width:100%;text-anchor:middle;background:linear-gradient(#151d26,#19222d 60%,#151d26);padding:6px 0;height:auto}
+#app .ambient-neck text {fill:var(--muted);font-family:var(--font-body)}
+#app .degree circle {fill:#222e3c;stroke:#506379}
+#app .degree text {font-size:12px;fill:#e1ebf5;font-weight:550}
+#app .performer text {fill:#0e1e28;font-weight:750}
+#app .ambient-neck .ambient-target {stroke:var(--amber);stroke-width:1.6;fill:none}
+#app .ambient-stage .solo-caption {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:78px;padding:12px 22px;
+  background:var(--card);border:1px solid var(--line);border-top:0;margin:0;
+  color:var(--ink);font:550 18px/1.25 var(--font-body);letter-spacing:-.015em;
+}
+#app .solo-caption :is(.fret-label,.note-time) {flex:0 0 20%;color:var(--blue);font:600 15px/1.3 var(--font-body)}
+#app .solo-caption .note-time {text-align:right}
+#app .solo-caption .note-coach {flex:1;text-align:center}
+#app .solo-caption em {color:var(--amber);font-weight:700}
+#app .solo-caption :is(small,.fret-label span) {display:block;color:var(--muted);margin:3px 0 0;font:450 14px/1.4 var(--font-body);letter-spacing:0}
+#app .live-tab {position:relative;overflow:hidden;isolation:isolate}
+#app .live-tab i {position:absolute;left:43%;top:4px;bottom:4px;width:2px;background:var(--blue);box-shadow:0 0 9px 2px #439cdd88}
+#app .live-tab small {position:absolute;font-size:10px;letter-spacing:.1em}
+#app .live-tab svg {position:relative;z-index:1;display:block;max-width:none;will-change:transform;text-anchor:middle;font:14px var(--font-body)}
+#app .live-tab text {stroke:#111820;stroke-width:4;paint-order:stroke;stroke-linejoin:round}
+#app .live-tab .tab-digit {font:650 16px var(--font-body);fill:white}
+#app .pulse-rail {display:grid;grid-template-columns:repeat(8,1fr);position:relative}
+#app .pulse-rail i {position:absolute;border-radius:50%}
+#app .live-tab {height:136px;background:#111820;border:1px solid var(--line);border-top:0}
+#app .live-tab svg {height:100%;fill:var(--ink)}
+#app .ambient-stage .live-tab small {color:var(--muted);background:#111820;left:10px;bottom:5px}
+#app .ambient-lesson.reading-score .live-tab {display:none}
+#app .ambient-stage .pulse-rail {margin:0;padding:8px 0;text-align:center;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;color:var(--muted);font:550 14px var(--font-body);background:var(--card)}
+#app .pulse-rail span:nth-child(even) {color:#78879b}
+#app .ambient-lesson[data-turn=idle] .pulse-rail i {display:none}
+#app .pulse-rail .current {color:var(--blue);font-weight:700}
+#app .pulse-rail i {background:var(--blue);box-shadow:0 0 9px #67bbff88;transform:translateX(-50%);width:8px;height:8px;top:-4px}
+#app .lesson-tools {gap:8px;margin:14px 0}
+#app .lesson-tools button {color:#c0cedc;background:var(--card);border-color:var(--line)}
+#app .lesson-tools button[aria-pressed=true] {color:var(--blue);background:var(--tint)}
+#app .mic-notice {display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink);margin-bottom:12px;padding:8px 10px 8px 15px;background:var(--card);border-radius:12px}
+.mic-notice span {flex:1 1 190px;font-size:14px}
+#app .mic-notice [data-no-mic] {color:var(--blue)}
+#app .setup-dialog {margin:auto;width:min(560px,94vw);max-height:90dvh;background:var(--card);color:var(--ink);padding:var(--pad);border-radius:16px;border:1px solid var(--line);box-shadow:0 16px 70px #0009}
+.setup-dialog::backdrop {background:#03080ec9}
+.dialog-top,.setup-dialog footer {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dialog-top h2 {font-size:23px}
+.setup-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+#app .setup-dialog>label {display:inline-flex;align-items:center;gap:8px;margin:10px 16px 10px 0}
+#app .setup-dialog>p {color:var(--muted);font-size:13px;margin:8px 0}
+#app .setup-dialog .primary {width:100%;margin-top:8px}
+
+/* Memory turns retain the beat and the green confirmation without showing the answer. */
+#app .ambient-lesson:is(.memory-play,[data-turn=sing]) :is(.degree,.performer,.fingering) {visibility:hidden}
+#app .ambient-lesson.memory-play .ambient-target {visibility:hidden}
+#app .ambient-lesson:is(.memory-play,[data-turn=sing]) :is(.solo-caption,.live-tab,.ambient-scroll,.score-tools) {display:none}
+#app .ambient-lesson:is(.memory-play,[data-turn=sing]) .pulse-rail {padding:21px 0;font-size:24px}
+#app .ambient-lesson:is(.memory-play,[data-turn=sing]) .pulse-rail .current {background:var(--tint);color:var(--blue);border-radius:8px}
+#app .ambient-lesson .landing-summary {display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px;padding:12px}
+#app .landing-summary button[data-result=hit] {color:var(--mint);background:#18362e}
+#app .landing-summary button[data-result=adjust] {color:var(--amber);background:#382a1b}
+#app .ambient-lesson .landing-summary button:disabled {opacity:1}
+#app .ambient-tab {overflow-x:auto;scrollbar-width:thin;touch-action:pan-x pan-y;padding:8px;background:var(--card);border-radius:10px}
+#app .ambient-tab svg {display:block;width:auto;height:220px;max-width:none;color:var(--ink)}
+#app .ambient-tab [data-ambient-tab] {cursor:pointer}
+#app .ambient-tab rect {fill:var(--raised)}
+#app .ambient-tab .in-range rect {fill:var(--tint);stroke:var(--blue)}
+#app .ambient-tab .active :is(ellipse,rect) {fill:#165487;stroke:var(--blue);stroke-width:3}
+#app .ambient-tab rect.score-touch {fill:transparent;stroke:none;pointer-events:all}
+#app .ambient-tab [data-ambient-tab]:focus-visible {outline:2px solid var(--blue)}
+#app .score-tools output {color:var(--muted)}
+.practice-focus #header,.practice-focus .ambient-method,.practice-focus .solo-recall {display:none!important}
+#app .ambient-stage [data-cue]:empty,#app .mode-badge,#app .app-title:after {display:none}
+#app .screen .ambient-controls .ambient-tempo button:hover {color:var(--blue)}
+#app .ambient-stage [data-feedback=adjust]:not(:empty) {color:var(--amber)}
+#app .string-label {text-transform:none!important}
+@media(prefers-reduced-motion:reduce) {
+  #app *,#app *:before,#app *:after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+/* Weekly plan */
+#app .day-study {display:grid;grid-template-columns:1fr 1.1fr;align-items:center;gap:var(--pad);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:var(--pad);text-align:left;margin:0}
+#app .study-brief {min-width:0}
+#app .study-brief h2 {margin:0}
+#app .day-study h3 {margin:5px 0 8px}
+#app .day-study p {font-size:15px;color:var(--ink);line-height:1.5;margin:0 0 14px}
+#app .day-study [data-assignment] {font-size:13px;color:var(--muted)}
+.study-actions,.sample-actions {display:flex;gap:8px;flex-wrap:wrap}
+#app .day-study .study-actions button {margin:0;min-width:90px}
+#app .day-study [data-map] {background:#10171f;border-radius:12px;text-align:center;padding:12px}
+#app .day-study [data-chords] {font:600 20px var(--font-body);color:var(--blue)}
+#app .day-study svg:not(.ui-icon) {display:block;margin:0 auto;width:100%;max-height:220px}
+#app .day-study svg rect {fill:#19232d}
+#app .day-study [data-map] path {stroke:#8090a0;stroke-width:1}
+#app .day-study svg text {text-anchor:middle;fill:var(--muted);font:13px var(--font-body)}
+#app .day-study circle {fill:var(--blue);stroke:#d1eafa}
+#app .day-study .active circle {fill:var(--amber);stroke:white;stroke-width:2;filter:drop-shadow(0 0 6px #ffd28b99)}
+#app .day-study [data-point] text {fill:var(--base);font-size:10px;font-weight:700}
+#app .weekly-map,#app .daily-home {padding:0;margin:0;background:none;border:0;box-shadow:none}
+#app .weekly-heading,#app .weekly-heading>div {display:flex;gap:9px;align-items:center}
+#app .weekly-heading {justify-content:space-between;margin:22px 0 12px}
+#app .weekly-heading>div,#app .weekly-heading .eyebrow {color:var(--ink);font-size:16px}
+#app .xp-medal {background:transparent;border:0;color:var(--amber);padding:0;font:600 14px var(--font-body)}
+#app .week-schedule {gap:8px;margin:0;grid-template-columns:repeat(7,minmax(0,1fr))}
+#app .week-schedule li {background:none;border:0}
+#app .screen .week-schedule button {background:var(--card);padding:14px 1px;gap:7px;font-size:13px;font-weight:500}
+#app .week-schedule button[aria-pressed=true] {outline:none;border-color:#558eb2;background:var(--tint);color:var(--blue)}
+#app .week-schedule strong {font-size:15px;font-weight:650}
+#app .week-schedule .active strong {color:var(--blue)}
+#app .week-schedule small {font-size:11px;color:var(--muted)}
+#app .weekly-results {margin:16px auto 22px;padding:14px 0;background:var(--card);border-radius:12px}
+#app .weekly-results span {color:var(--muted);font-size:13px}
+#app .weekly-results span+span {border-left:1px solid var(--line)}
+#app .weekly-results b {font:600 21px var(--font-body);color:var(--ink);margin-top:4px}
+#app :is(.daily-cards article,.chord-road span,.week-progress span,.session-row,.session-card,.coach-card) {background:var(--raised);color:var(--ink);border-color:var(--line)}
+#app :is(.daily-cards p,.daily-cards small,.week-progress small,.session-row) {color:var(--muted)}
+#app .daily-cards article {display:flex;flex-direction:column}
+#app .daily-cards button {margin-top:auto;background:var(--tint);color:var(--blue)}
+#app .daily-cards .session-symbol,#app .chord-road b {color:var(--blue)}
+#app .weekly-mission button {margin:4px 4px 4px 0}
+
+/* Board */
+#draft-chords {display:flex;gap:5px;flex-wrap:wrap}
+#draft-chords span {color:var(--blue);background:var(--tint);padding:5px 11px;min-width:44px;text-align:center;font-weight:600;border-radius:7px}
+#app .console-pads {display:flex;flex-direction:column}
+#app .console-master {display:flex;flex-wrap:wrap;align-items:center}
+#app .console-master p {width:100%}
+#app .routine-console {
+  display:grid;gap:12px;padding:0;border:none;box-shadow:none;background:none;
+  grid-template-columns:1.35fr 1fr 1.15fr;grid-template-rows:auto auto auto auto;
+  grid-template-areas:"progression key octaves" "progression tempo tempo" "phrase phrase backing" "phrase phrase source" "actions actions actions";
+}
+#app .console-strip,#app .console-source,#app .phrase-browser article {
+  display:grid;min-width:0;gap:12px;align-items:center;align-content:start;grid-template-columns:minmax(0,1fr);
+  background:var(--card);padding:18px;border:1px solid var(--line);border-radius:14px;
+}
+#app .console-strip h3,#app .console-source h3,#app .phrase-browser h2 {display:flex;align-items:center;gap:10px;margin:0;font:610 18px/1.3 var(--font-body);grid-column:1/-1}
+#app .console-strip h3:before {content:attr(data-number);color:var(--blue);font-size:12px;letter-spacing:.04em}
+#app .console-strip:nth-child(1) {grid-area:progression}
+#app .console-strip:nth-child(2) {grid-area:key;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px 8px}
+#app .console-strip:nth-child(3) {grid-area:octaves}
+#app .console-strip:nth-child(4) {grid-area:tempo;grid-template-columns:44px 82px 44px 1fr;gap:12px 6px}
+#app .console-strip output {font:600 16px var(--font-body);color:var(--ink);text-align:center}
+#app .console-strip input[type=range] {margin-left:12px;max-width:calc(100% - 12px);cursor:pointer}
+#app .console-pads {gap:6px}
+#app .screen .console-pads button {padding:8px;min-height:40px;font-size:14px}
+#app .console-strip:nth-child(3) .console-pads {flex-flow:row}
+#app .console-pads [data-draft-octaves] {flex:1;min-height:44px}
+#app .console-source {grid-area:source}
+#app .console-source:has([data-board-track]) {grid-area:backing}
+#app .console-source:has([data-board-phrase]) {grid-area:phrase;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-content:space-between}
+#app :is(.console-source,.phrase-browser,.setup-fields) label {display:flex;align-items:stretch;flex-direction:column;min-width:0;gap:6px;color:var(--muted);font-size:13px}
+#app .console-source label:has(input) {flex-direction:row;align-items:center;font-size:14px}
+#app :is(.console-source,.phrase-browser,.setup-fields) select {width:100%;font-size:15px}
+#app :is(#draft-status,#mix-source-name,[data-board-msg],[data-message]):empty {display:none}
+#app .console-master {gap:8px;margin:4px 0;grid-area:actions}
+#app .console-master p,#app #mix-source-name {color:var(--muted);overflow-wrap:anywhere}
+#app .console-source [data-sample] {justify-self:end;min-width:104px;color:var(--blue)}
+#app #draft-save {margin-left:auto}
+
+/* Library */
+#app .library-shelf {display:flex;flex-direction:column;gap:10px}
+#app .library-shelf details {margin:0}
+#app .screen .phrase-browser {display:grid;grid-template-columns:1.55fr 1fr;gap:10px;align-items:stretch;padding:0;border:0;margin:0;background:none}
+#app .phrase-browser .coach-link {display:flex;gap:10px;flex-wrap:wrap;align-items:center;grid-column:1/-1;margin:0 0 4px;padding:14px 18px;border-radius:12px;background:var(--tint);color:var(--blue);font-weight:600;justify-content:space-between}
+#app .phrase-browser .coach-link button {background:#234863;border-color:#477798}
+#app .phrase-browser .ui-icon {color:var(--blue);width:21px;height:21px}
+#app .phrase-browser .phrase-picker {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+#app .phrase-browser :is(.sample-actions,p,details,label:has([data-pattern])) {grid-column:1/-1}
+#app .phrase-browser .sample-actions {margin-top:6px}
+#app .phrase-browser button {margin:0}
+#app .phrase-browser :is([data-listen],[data-backing]) {color:var(--blue)}
+#app .library-import {margin-top:12px}
+#app #library-status {color:var(--muted);font-size:13px}
+#app .library-track {background:var(--card);padding:0}
+
+@media(min-width:740px) and (max-height:900px) {
+  #app .header-nav .nav-btn {height:52px}
+  #app #lesson-screen {padding-top:10px}
+  #app .solo-head {min-height:72px;margin-bottom:8px}
+  #app .solo-head h2 {font-size:26px;margin:2px 0}
+  #app .fingering {width:154px}
+  #app .ambient-controls,#app .ambient-stage .ambient-chart {margin-bottom:8px}
+  #app .ambient-neck svg {padding:0}
+  #app .ambient-stage .solo-caption {padding:8px 18px;min-height:62px}
+  #app .live-tab {height:110px}
+  #app .live-tab .tab-digit {font-size:17px}
+  #app .routine-console {gap:9px}
+  #app .console-strip,#app .console-source {padding:14px;gap:8px}
+  #app .routine-console .console-pads {gap:4px}
+  #app #prog-screen {padding-top:15px}
+  #app #prog-screen .workspace-title {padding-bottom:4px}
+}
+@media(max-width:900px) {
+  :root {--edge:max(2.4vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+  #app .ambient-controls {gap:7px}
+  #app .turn-selector {gap:5px;margin-right:6px}
+  #app .ambient-controls [data-mode] {font-size:15px;gap:5px;padding:8px 4px}
+  #app .ambient-controls .ambient-tempo button {width:42px}
+  #app .ambient-controls .ambient-tempo output {min-width:60px;font-size:13px}
+  #app .routine-console {grid-template-columns:1.2fr 1fr;grid-template-areas:"progression key" "progression octaves" "tempo tempo" "phrase phrase" "backing source" "actions actions"}
+  #app .console-strip,#app .console-source,#app .phrase-browser article {padding:14px}
+  #app .screen .phrase-browser {grid-template-columns:minmax(0,1fr)}
+  #app .phrase-browser .backing-picker {grid-template-columns:minmax(0,1fr) max-content}
+  #app .phrase-browser .backing-picker .sample-actions {grid-column:2;align-self:end;flex-wrap:nowrap}
+  #app .week-schedule {gap:5px}
+  #app .screen .week-schedule button {font-size:12px}
+}
+@media(max-width:700px) {
+  #app .app-title {display:none}
+  #app .header-nav {justify-content:space-around;gap:6px}
+  #app .header-nav .nav-btn {height:55px;font-size:13px;gap:5px}
+  #app .ambient-controls {flex-wrap:wrap}
+  #app .turn-selector {flex:1 0 100%;max-width:none;margin:0}
+  #app .ambient-controls .ambient-tempo {flex:auto;justify-content:space-between}
+  #app .ambient-controls .ambient-tempo button {width:44px}
+  #app .day-study {grid-template-columns:1fr;gap:14px}
+  #app .day-study [data-map] {padding:8px}
+  #app .week-schedule {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #app .ambient-stage .solo-caption {padding:10px 12px;font-size:16px}
+  #app .solo-caption :is(.fret-label,.note-time,small,.fret-label span) {font-size:13px}
+  #app .lesson-tools button {flex:auto;padding:8px}
+  #app .screen.active {padding-top:18px}
+  #app .screen .week-schedule button {min-height:82px}
+  #app .console-master {justify-content:flex-start}
+  #app #draft-save {margin-left:0}
+}
+@media(max-width:560px) {
+  #app .header-nav .nav-btn {flex-direction:column;gap:3px;font-size:12px}
+  #app .solo-head {gap:8px;margin-bottom:12px;min-height:82px}
+  #app .lesson-meta {gap:4px}
+  #app .lesson-meta small {width:100%;font-size:10px}
+  #app .key-line {font-size:12px;padding:0;border:0}
+  #app .solo-head h2 {font-size:22px}
+  #app .fingering {width:26%}
+  #app .fingering span {font-size:11px;bottom:2px;left:2px;padding:0 3px}
+  #app .ambient-stage :is([data-phrase-turn],[data-cue]) {font-size:13px}
+  #app .ambient-controls .ambient-tempo button {width:38px}
+  #app .ambient-stage .ambient-chart {gap:5px}
+  #app .screen .ambient-road button {font-size:15px;min-width:0}
+  #app .ambient-neck text {font-size:17px}
+  #app .degree text {font-size:15px}
+  #app .performer text {font-size:16px}
+  #app .lesson-tools {display:grid;grid-template-columns:1fr 1fr}
+  #app .routine-console {grid-template-columns:1fr;grid-template-areas:"progression" "key" "octaves" "tempo" "phrase" "backing" "source" "actions"}
+  #app .phrase-browser .backing-picker,#app .phrase-browser .phrase-picker {grid-template-columns:minmax(0,1fr)}
+  #app .phrase-browser .backing-picker .sample-actions {grid-column:1;flex-wrap:wrap}
+  #app .weekly-results span {font-size:12px}
+  #app .screen :is(.setup-fields,.console-source,.phrase-browser) select {font-size:16px}
+}
+@media(max-width:375px) {
+  #app .ambient-controls .ambient-tempo button {width:31px}
+  #app .ambient-controls .ambient-tempo output {min-width:53px;font-size:12px}
+  #app .setup-fields {grid-template-columns:1fr}
+  #app .screen .week-schedule button {font-size:11px}
+  #app .week-schedule strong {font-size:13px}
+  #app .weekly-results span {min-width:0}
+  #app .ambient-controls .setup-trigger {width:42px}
+}

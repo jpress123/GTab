@@ -31,7 +31,7 @@
  function layout(panel){
    const $=s=>panel.querySelector(s),neck=$('.ambient-neck'),stage=$('.ambient-stage');
    const header=document.createElement('div');header.className='solo-head';
-   header.innerHTML='<div><small></small><h2></h2><div class="key-line"></div></div><div class="fingering"></div>';
+   header.innerHTML='<div class="lesson-heading"><div class="lesson-meta"><small></small><div class="key-line"></div></div><h2></h2></div><div class="fingering"></div>';
    stage.prepend(header);
    const coach=document.createElement('div');coach.className='solo-caption';
    const strip=document.createElement('div');strip.className='live-tab';
@@ -48,22 +48,22 @@
      halt();cfg=c;style=s;events=seq.filter(e=>!e.countIn&&e.turn!=='Answer');prior=null;
      start=Math.max(0,position-2);
      const first=events[0];if(!first)return;
-     header.querySelector('small').textContent='GTab  /  '+(c.scaleDay?'Scale answer':titles[c.gestureDay]||'Melody & performance');
+     header.querySelector('small').textContent=(c.scaleDay?'Scale answer':titles[c.gestureDay]||'Melody & performance');
      header.querySelector('h2').textContent=c.scaleDay?'Return to the landing':(['Sing the change','Color the seventh','Surround the target','Lead into the chord','Leave a breath','Bend into the answer'][c.gestureDay]||'Shape the melody');
      const width=events.length*46+780;
      let tab='<svg preserveAspectRatio="none" width="'+width+'" height="136" viewBox="0 0 '+width+' 136">';
-     strings.forEach(str=>tab+='<path stroke="#62645e" stroke-width=".8" d="M0 '+sy(str)+'h'+width+'"/>');
+     strings.forEach(str=>tab+='<path stroke="#495868" stroke-width="1" d="M0 '+sy(str)+'h'+width+'"/>');
      events.forEach((e,i)=>{
        const u=360+i*46;
-       if(e.step%8===0)tab+='<path stroke="#acaeaa" d="M'+(u-15)+' 34v75"/><text x="'+u+'" y="18">'+e.chord+'</text>';
+       if(e.step%8===0)tab+='<path stroke="#728092" d="M'+(u-15)+' 34v75"/><text x="'+u+'" y="18">'+e.chord+'</text>';
        if(!e.note){if(!e.held&&events[i-1]?.held)tab+='<text x="'+u+'" y="80">rest</text>';return;}
        const n=e.note,f=plan(n,s,c.gestureDay,c.study);
        const label=(str,txt)=>'<text class="tab-digit" x="'+u+'" y="'+(sy(str)+5)+'">'+txt+'</text>';
        tab+=label(n.string,f.shift?n.fret+f.shift+(f.kind==='slide'?'/':f.kind==='hammer'?'h':f.kind==='pull'?'p':'↑')+n.fret:n.fret);
        if(f.second)tab+=label(f.second.string,f.second.fret);
-       tab+='<text x="'+(u+18)+'" y="29" fill="#e7c580">'+f.mark+'</text><path stroke="#a9a9a2" fill="none" d="M'+u+' '+(sy(n.string)+9)+'V121h'+Math.max(5,n.length*46-12)+'"/>';
+       tab+='<text x="'+(u+18)+'" y="29" fill="#e7c580">'+f.mark+'</text><path stroke="#607083" fill="none" d="M'+u+' '+(sy(n.string)+9)+'V121h'+Math.max(5,n.length*46-12)+'"/>';
      });
-     strip.innerHTML=tab+'</svg><i></i><small>SYNCED TAB</small>';
+     strip.innerHTML=tab+'</svg><i></i><small>TAB</small>';
      display(first,0,false);
    }
    function board(e){
@@ -73,17 +73,17 @@
      let svg='<svg viewBox="0 0 700 230" role="img" aria-label="Degrees relative to '+e.chord+'">';
      for(let j=0;j<8;j++){
        const u=x(start+j);
-       svg+='<path d="M'+(u-40)+' 9v201" stroke="#606258"/><text x="'+u+'" y="226">'+(start+j)+'</text>';
+       svg+='<path d="M'+(u-40)+' 9v201" stroke="#56616f" stroke-width="1.2"/><text x="'+u+'" y="226">'+(start+j)+'</text>';
      }
      strings.forEach((str,i)=>{
        const v=y(str);
-       svg+='<text x="13" y="'+(v+5)+'">'+str+'</text><path data-wire="'+str+'" stroke="#afafa4" stroke-width="'+(.7+i*.24)+'" d="M30 '+v+'H670"/>';
+       svg+='<text x="13" y="'+(v+5)+'">'+str+'</text><path data-wire="'+str+'" stroke="#a2aeb9" stroke-width="'+(.7+i*.24)+'" d="M30 '+v+'H670"/>';
        for(let f=start;f<start+8;f++){
          const m=open[i]+f;if(!set.has(m%12)||f<start+1&&f!==0||f>start+6)continue;
          svg+='<g class="degree"><circle cx="'+x(f)+'" cy="'+v+'" r="12"/><text x="'+x(f)+'" y="'+(v+4)+'">'+degrees[pc(m-e.pc)]+'</text></g>';
        }
      });
-     neck.innerHTML=svg+'<circle class="ambient-target" data-ambient-target r="14"/><circle data-landing-hit visibility="hidden" r="16" fill="#39bb72"/><g class="performer"></g></svg>';
+     neck.innerHTML=svg+'<circle class="ambient-target" data-ambient-target r="15"/><circle data-landing-hit visibility="hidden" r="16" fill="#39bb72"/><g class="performer"></g></svg>';
    }
    function display(e,d,mask){
      halt();
@@ -95,7 +95,7 @@
      if(!prior||prior.chord!==e.chord)board(e);
      prior=e;
      const minor=cfg.mode?cfg.mode==='minor':['minor','andalusian','neoclassical','air','space','dusk','horizon'].includes(cfg.preset);
-     $('.key-line').innerHTML='Key <b>'+key+(minor?' minor':' major')+'</b> &nbsp; Chord <strong>'+e.chord+'</strong>';
+     $('.key-line').innerHTML='<b>'+key+(minor?' minor':' major')+'</b><strong>Chord '+e.chord+'</strong>';
      const hit=$('[data-landing-hit]'),target=$('[data-ambient-target]');
      if(e.step%8===0)hit.setAttribute('visibility','hidden');
      target.setAttribute('cx',x(e.target.fret));target.setAttribute('cy',y(e.target.string));
@@ -107,18 +107,21 @@
      if(n&&!mask){
        const from=n.fret+fx.shift,pitch=names[n.midi%12],interval=degree(n,e);
        const move=({bend:'Bend ½ step',full:'Bend 1 step',release:'Bend ½ step, release at ⅔',slide:'Slide up',hammer:'Hammer on',pull:'Pull off',double:'Play together'})[fx.kind];
-       const tone=fx.strength>.85?'Accent':fx.strength<.7?'Feather':'Pick';
+       const tone=fx.strength>.85?'Accent':fx.strength<.7?'Play softly':'Pick';
        const pair=fx.second?' + '+fx.second.string+' '+from+' ('+names[fx.second.midi%12]+' · '+degree(fx.second,e)+')':'';
-       const action=move?move+' to ':tone+' ';
-       coach.innerHTML='<b>'+n.string+' string · fret '+from+pair+'</b> &nbsp; '+action+'<em>'+pitch+' · '+interval+' of '+e.chord+'</em><small>Beat '+(1+Math.floor(n.step%8/2))+(n.step%2?' &':'')+' · '+n.length/2+' beat'+(n.length===2?'':'s')+' · '+tone.toLowerCase()+(fx.vibrato?' · vibrato ±18 cents at 4.7 Hz':'')+(fx.kind==='release'?' · return to '+names[(n.midi+11)%12]:events[idx+n.length-(e.step-n.step)]?.note?' · connect smoothly':' · leave space')+'</small>';
-       if(move&&fx.shift){
-         coach.querySelector('b').textContent+=' ('+names[pc(n.midi+fx.shift)]+')';
-       }
-       if(!move)coach.querySelector('small').textContent=coach.querySelector('small').textContent.replace(' · '+tone.toLowerCase(),'');
-       let close='<svg viewBox="0 0 220 100" aria-label="Fingering close-up"><rect width="220" height="100" fill="#34241d"/>';
-       for(let j=0;j<5;j++)close+='<path stroke="#a49278" stroke-width="3" d="M'+(10+j*50)+' 0v100"/>';
-       strings.forEach((s,i)=>close+='<path data-mini="'+s+'" stroke="#dbcab6" stroke-width="'+(1+i*.34)+'" d="M0 '+(12+15*i)+'H220"/>');
-       demo.innerHTML=close+'<g class="tips"></g><rect x="2" y="2" width="57" height="18" rx="4" fill="#10110e"/><text x="30" y="15" text-anchor="middle" fill="#fff1dc" font-size="12">'+n.string+' · '+from+'</text></svg>';
+       const beat=(1+Math.floor(n.step%8/2))+(n.step%2?' &':'');
+       const length=['','½','1','1½','2','2½','3','3½','4'][n.length]||n.length/2;
+       const accent=move?move+' to ':tone+' ';
+       const action=fx.kind==='release'?'Return to '+names[(n.midi+11)%12]:events[idx+n.length-(e.step-n.step)]?.note?'Connect smoothly':'Leave space';
+       const details=[move?tone:'',fx.vibrato?'Vibrato ±18 cents at 4.7 Hz':'',action].filter(Boolean);
+       coach.innerHTML='<div class="fret-label"><b>'+n.string+' string</b><span>Fret '+from+pair+'</span></div>'+
+         '<div class="note-coach">'+accent+'<em>'+pitch+'</em><span> · '+interval+' of '+e.chord+'</span><small>'+details.join(' · ')+'</small></div>'+
+         '<div class="note-time">Beat '+beat+'<small>'+length+' beat'+(n.length===2?'':'s')+'</small></div>';
+       const src=fx.shift?names[pc(n.midi+fx.shift)]+' → ':'';
+       let close='<svg viewBox="0 0 220 100" role="img" aria-label="Fingering close-up, '+n.string+' string fret '+from+'"><rect width="220" height="100" fill="#19232d"/>';
+       for(let j=0;j<5;j++)close+='<path stroke="#647282" stroke-width="2" d="M'+(10+j*50)+' 0v100"/>';
+       strings.forEach((s,i)=>close+='<path data-mini="'+s+'" stroke="#a8b7c5" stroke-width="'+(.8+i*.32)+'" d="M0 '+(12+15*i)+'H220"/>');
+       demo.innerHTML=close+'<g class="tips"></g></svg><span>'+src+pitch+'</span>';
      }
      const begin=performance.now(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
      function draw(now){
@@ -136,11 +139,11 @@
          wire($('[data-wire="'+n.string+'"]'),u,v,30,670,y(n.string));
          const dot=(X,Y,label,color)=>'<circle cx="'+X+'" cy="'+Y+'" r="14" fill="'+color+'"/><text x="'+X+'" y="'+(Y+5)+'">'+label+'</text>';
          const audible=degrees[pc(n.midi+Math.round(a.pitch)-e.pc)];
-         ink.innerHTML=dot(u,v,audible,bending?'#ffe6ae':fx.kind?'#95e2ca':'#fff7e1')+(fx.second?dot(u,y(fx.second.string),degree(fx.second,e),'#ffb9d2'):'');
+         ink.innerHTML=dot(u,v,audible,bending?'#ffcb84':'#89d4ff')+(fx.second?dot(u,y(fx.second.string),degree(fx.second,e),'#ffb9d2'):'');
          const miniX=145+(f-n.fret)*50,miniY=12+15*strings.indexOf(n.string)+lift*.6;
          wire($('[data-mini="'+n.string+'"]'),miniX,miniY,0,220,12+15*strings.indexOf(n.string));
-         const tip=(X,Y)=>'<path d="M'+X+' '+Y+'l-18 95" stroke="#cf9272" stroke-width="20" stroke-linecap="round"/><circle cx="'+X+'" cy="'+Y+'" r="7" fill="#ffe4c9"/>';
-         $('.tips').innerHTML=(f>0?tip(miniX,miniY):'')+(fx.second&&f>0?tip(miniX-13,12+15*strings.indexOf(fx.second.string)):'');
+         const tip=(X,Y)=>'<circle cx="'+X+'" cy="'+Y+'" r="14" fill="#75caff" opacity=".22"/><circle cx="'+X+'" cy="'+Y+'" r="9" stroke="#e7f8ff" stroke-width="2" fill="#7cc9ff"/>';
+         $('.tips').innerHTML=tip(f>0?miniX:12,miniY)+(fx.second&&f>0?tip(miniX-13,12+15*strings.indexOf(fx.second.string)):'');
        }
        if(elapsed<d&&!reduced)frame=requestAnimationFrame(draw);
      }
@@ -148,5 +151,5 @@
    }
    return {prepare,display,halt,x,y,reveal(mask){if(prior)display(prior,0,mask);}};
  }
- root.PerformanceView={plan,envelope,layout};
+ root.PerformanceView={plan,envelope,layout,titles};
 })(typeof window==='undefined'?globalThis:window);

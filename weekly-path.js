@@ -156,9 +156,9 @@ function mountWeekPhrase(node,m,start){
  stopWeekSample();
  const box=document.createElement('section');
  box.className='weekly-habits day-study';
- box.innerHTML=`<h2>Week ${m.index+1}</h2><p data-assignment></p><h3 data-week-name></h3><p data-musical-cue></p><div data-map></div>
- <button class="bak-btn" data-open>Practice today’s phrase</button> <button data-hear>Listen</button>
- <button class="bak-btn" data-draw hidden>Next test</button><output data-status></output>`;
+ box.innerHTML=`<div class="study-brief"><h2>Week ${m.index+1}</h2><h3 data-week-name></h3><p data-assignment></p><p data-musical-cue></p><div class="study-actions">
+ <button class="bak-btn" data-open>${StudioUI.icon("play")}Practice</button> <button data-hear>Listen</button>
+ <button class="bak-btn" data-draw hidden>Next test</button></div><output data-status></output></div><div data-map></div>`;
  node.prepend(box);
  const get=q=>box.querySelector(q), buttons=[...node.querySelectorAll('[data-preview-day]')];
  const cues=AmbientLessonModel.gestureCues;
@@ -228,7 +228,7 @@ function mountWeekPhrase(node,m,start){
    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===day)));
    get('[data-draw]').hidden=day!==6;get('[data-status]').textContent='';
    const notes=events.filter(e=>e.note);
-   get('[data-week-name]').textContent=(trial===5?'Keystone pentatonics · ':'Weekly phrase · ')+events[0].chord+' → '+events[events.length-1].chord;
+   get('[data-week-name]').textContent=day===6?'Saturday recall':PerformanceView.titles[trial]||'Weekly phrase';
    const landing=events.find(e=>e.loopLanding)||notes[0];
       if(!plan&&trial===0&&m.level>1&&!cfg.goal)cfg.goal=['','','Sing the seventh into the triad.','Answer the fifth with a pentatonic turn.','Lean on the ninth before the third.'][m.level];
    get('[data-musical-cue]').textContent=cfg.goal||(cfg.customWeek&&trial===0?'Sing your Mixing Board phrase.':cues[trial])+' Sing '+PracticePatterns.noteName((landing.landingNote||landing.note).midi)+' as '+events[0].chord+' moves to '+landing.chord+'.';
@@ -237,7 +237,7 @@ function mountWeekPhrase(node,m,start){
    const x=f=>72+(f-lo)*70,y=i=>24+i*22;
    const rows=strings.map((s,i)=>`<text x="12" y="${y(i)+5}">${s}</text><path d="M36 ${y(i)}H388"/>`).join('');
    const frets=Array.from({length:5},(_,i)=>`<path d="M${x(lo+i)-35} 15v130"/><text x="${x(lo+i)}" y="165">${lo+i}</text>`).join('');
-   const markers=[...dots].map(([id,n])=>`<g data-point="${id}"><circle cx="${x(n.fret)}" cy="${y(strings.indexOf(n.string))}" r="9"/><title>${PracticePatterns.noteName(n.midi)}</title></g>`).join('');
+   const markers=[...dots].map(([id,n])=>`<g data-point="${id}"><circle cx="${x(n.fret)}" cy="${y(strings.indexOf(n.string))}" r="9"/><text x="${x(n.fret)}" y="${y(strings.indexOf(n.string))+3.5}">${PracticePatterns.noteName(n.midi)}</text></g>`).join('');
    get('[data-map]').innerHTML=`<strong data-chords></strong><svg viewBox="0 0 405 176" role="img" aria-label="Daily phrase fretboard"><rect x="36" y="14" width="352" height="132" rx="5"/>${rows+frets+markers}</svg>`;
    get('[data-chords]').textContent=events[0].chord+' → '+landing.chord;
  }
@@ -284,7 +284,7 @@ function persist(){try{localStorage.setItem('gtab-weekly-path',JSON.stringify({i
 function nextDate(){current();const d=new Date(started+'T12:00:00');d.setDate(d.getDate()+7);return d;}
 function refresh(){root.PracticeHistory?.refresh();}
 root.WeeklyPractice={current,get start(){current();return started;},mount(host){const m=current(),rows=history(),e=evidence(rows,m.index),end=new Date(started+'T12:00:00');end.setDate(end.getDate()+6);const start=new Date(started+'T12:00:00');const next=nextDate();const canAdvance=e.ready&&e.passed&&m.index<23;
- const road=m.level===2?RoutineModel.build(m.key,m.preset,['arpeggios'],1).chords.map(c=>c.name):m.chords;const cue=m.level===2?'Sing the next third or seventh. Small steps, clear arrivals.':m.cue;const node=document.createElement('section');node.className='weekly-map';node.innerHTML=`<div class="weekly-heading"><div><span class="eyebrow">${start.toLocaleDateString(undefined,{month:'short',day:'numeric'})}–${end.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></div><span class="xp-medal" aria-label="${xp(rows)} experience points">★ ${xp(rows)} XP</span></div><ol class="week-schedule">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((day,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return `<li class="${dateKey(d)===dateKey(new Date())?'active':''}"><button type="button" data-preview-day="${i}" aria-pressed="false"><strong>${day} ${d.getDate()}</strong><span>${['Triads','Sevenths','Enclose','Pickup','Space','Keystone','Recall'][i]}</span><small>${i===6?'60 + 60 min':'30 + 30 min'}</small></button></li>`;}).join('')}</ol><details class="weekly-mission"><summary>Week progress</summary><span class="eyebrow">${m.caged} AREA · ${m.tempo} BPM</span><h2>${m.name}</h2><div class="chord-road">${road.map((c,i)=>`<span>${c}</span>${i<road.length-1?'<b aria-hidden="true">→</b>':''}`).join('')}</div><p>${cue}</p><div class="week-progress" aria-label="${e.sessions.length} of 3 sessions completed">${[0,1,2].map(i=>`<span class="${i<e.sessions.length?'earned':''}">${i<e.sessions.length?'✓':'○'}</span>`).join('')}<small>${Math.min(3,e.sessions.length)}/3 sessions · morning + evening</small></div><button class="bak-btn small" id="weekly-check" ${e.ready&&!e.passed?'':'disabled'}>${e.passed?'★ Bridge badge earned':'Review weekly performance'}</button>${e.passed?`<button class="bak-btn small" id="weekly-next" ${canAdvance?'':'disabled'}>${m.index===23?'Path complete':canAdvance?'Start next week →':'Next opens '+next.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</button>`:''}<div id="weekly-assessment" hidden><p>During my Saturday test I…</p><label><input type="checkbox" id="bridge-review"> played the phrase in the assigned key and position</label><label><input type="checkbox" id="bridge-sing"> sang the destination before the change</label><label><input type="checkbox" id="bridge-land"> anticipated it, then landed on beat 1</label><label><input type="checkbox" id="bridge-space"> repeated a motif and left breathing space</label><button class="bak-btn small" id="bridge-claim">Confirm my successful take</button><p id="bridge-result" role="status">Self-assessed skill badge · not a microphone grade.</p></div></details>`;host.append(node);mountWeekPhrase(node,m,start);
+ const road=m.level===2?RoutineModel.build(m.key,m.preset,['arpeggios'],1).chords.map(c=>c.name):m.chords;const cue=m.level===2?'Sing the next third or seventh. Small steps, clear arrivals.':m.cue;const node=document.createElement('section');node.className='weekly-map';node.innerHTML=`<div class="weekly-heading"><div>${StudioUI.icon("calendar")}<span class="eyebrow">${start.toLocaleDateString(undefined,{month:'short',day:'numeric'})}–${end.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></div><span class="xp-medal" aria-label="${xp(rows)} experience points">★ ${xp(rows)} XP</span></div><ol class="week-schedule">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((day,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return `<li class="${dateKey(d)===dateKey(new Date())?'active':''}"><button type="button" data-preview-day="${i}" aria-pressed="false"><strong>${day} ${d.getDate()}</strong><span>${['Triads','Sevenths','Enclose','Pickup','Space','Keystone','Recall'][i]}</span><small>${i===6?'60 + 60 min':'30 + 30 min'}</small></button></li>`;}).join('')}</ol><details class="weekly-mission"><summary>Week progress</summary><span class="eyebrow">${m.caged} AREA · ${m.tempo} BPM</span><h2>${m.name}</h2><div class="chord-road">${road.map((c,i)=>`<span>${c}</span>${i<road.length-1?'<b aria-hidden="true">→</b>':''}`).join('')}</div><p>${cue}</p><div class="week-progress" aria-label="${e.sessions.length} of 3 sessions completed">${[0,1,2].map(i=>`<span class="${i<e.sessions.length?'earned':''}">${i<e.sessions.length?'✓':'○'}</span>`).join('')}<small>${Math.min(3,e.sessions.length)}/3 sessions · morning + evening</small></div><button class="bak-btn small" id="weekly-check" ${e.ready&&!e.passed?'':'disabled'}>${e.passed?'★ Bridge badge earned':'Review weekly performance'}</button>${e.passed?`<button class="bak-btn small" id="weekly-next" ${canAdvance?'':'disabled'}>${m.index===23?'Path complete':canAdvance?'Start next week →':'Next opens '+next.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</button>`:''}<div id="weekly-assessment" hidden><p>During my Saturday test I…</p><label><input type="checkbox" id="bridge-review"> played the phrase in the assigned key and position</label><label><input type="checkbox" id="bridge-sing"> sang the destination before the change</label><label><input type="checkbox" id="bridge-land"> anticipated it, then landed on beat 1</label><label><input type="checkbox" id="bridge-space"> repeated a motif and left breathing space</label><button class="bak-btn small" id="bridge-claim">Confirm my successful take</button><p id="bridge-result" role="status">Self-assessed skill badge · not a microphone grade.</p></div></details>`;host.append(node);mountWeekPhrase(node,m,start);
  mountWeeklyHabits(node,m,started);
  const recent=rows.filter(s=>s.at>=new Date(started+'T00:00:00').getTime());
  const played=recent.filter(s=>s.settings?.mode==='play');
@@ -598,7 +598,7 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
  const stage=panel.querySelector('.ambient-stage');
  const view=PerformanceView.layout(panel),{x,y}=view;
  const toolbar=document.createElement('div');toolbar.className='lesson-tools';
- toolbar.innerHTML='<button data-range>Full phrase</button><button data-jam>Improvise</button><button data-focus>Focus</button><button data-notation aria-pressed="false">Tab</button><button data-adapt hidden></button>';
+ toolbar.innerHTML='<button data-range>Full phrase</button><button data-jam>Improvise</button><button data-focus>Focus</button><button data-notation aria-pressed="false">Edit loop</button><button data-adapt hidden></button>';
  stage.after(toolbar);
  const rail=document.createElement('div');rail.className='pulse-rail';
  rail.innerHTML=Array.from({length:8},(_,i)=>'<span>'+(i%2?'&':i/2+1)+'</span>').join('')+'<i></i>';
@@ -652,20 +652,26 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
  }
  toolbar.querySelector('[data-range]').onclick=()=>chooseBar(looping?null:Math.max(1,harmony(config).findIndex((c,i,a)=>i&&c.name!==a[i-1].name)));
  toolbar.querySelector('[data-jam]').onclick=()=>mode==='improvise'?stop():begin('improvise');
- toolbar.querySelector('[data-notation]').onclick=e=>{scroll.hidden=!scroll.hidden;scoreTools.hidden=scroll.hidden;e.currentTarget.setAttribute('aria-pressed',String(!scroll.hidden));};
+ toolbar.querySelector('[data-notation]').onclick=e=>{scroll.hidden=!scroll.hidden;scoreTools.hidden=scroll.hidden;panel.classList.toggle('reading-score',!scroll.hidden);e.currentTarget.setAttribute('aria-pressed',String(!scroll.hidden));};
  toolbar.querySelector('[data-focus]').onclick=async()=>{
    const active=document.body.classList.toggle('practice-focus');
-   toolbar.querySelector('[data-focus]').textContent=active?'Exit focus':'Focus';
+   toolbar.querySelector('[data-focus]').innerHTML=StudioUI.icon('focus')+(active?'Exit focus':'Focus');
    try{if(active)await panel.requestFullscreen?.();else if(document.fullscreenElement)await document.exitFullscreen();}catch{}
  };
- document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){document.body.classList.remove('practice-focus');toolbar.querySelector('[data-focus]').textContent='Focus';}});
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){document.body.classList.remove('practice-focus');toolbar.querySelector('[data-focus]').innerHTML=StudioUI.icon('focus')+'Focus';}});
  document.addEventListener('keydown',e=>{
    if(!panel.offsetWidth||e.target.closest('input,select,textarea,button,summary,a')||e.metaKey||e.ctrlKey||e.altKey)return;
    const controls={' ':'pause',Enter:'repeat',ArrowRight:'faster',ArrowLeft:'slower',Escape:'focus'};
-   if(!controls[e.key]||e.key==='Escape'&&!document.body.classList.contains('practice-focus'))return;
+   if(panel.querySelector('dialog[open]')||!controls[e.key]||e.key==='Escape'&&!document.body.classList.contains('practice-focus'))return;
    e.preventDefault();panel.querySelector('[data-'+controls[e.key]+']').click();
  });
 
+ const micNotice=StudioUI.lesson(panel,setup);
+ panel.querySelector('.setup-dialog').addEventListener('close',cancelTest);
+ panel.querySelector('[data-no-mic]').onclick=()=>{
+   panel.querySelector('[data-mic]').checked=false;
+   begin('play');
+ };
  let assignment=null,recall=null,exam=false,checking=false,hint=false,attempts=0,hits=0;
  root.AmbientLesson.offerRecall=(previous,today,isExam)=>{
    assignment=today;recall=previous;exam=isExam;recallBox.hidden=!previous;
@@ -706,16 +712,18 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
    if(looping&&i!==boundary&&i!==boundary-1)return;
    const b=document.createElement('button');b.dataset.chord=i;b.textContent=ch.name;
    b.classList.toggle('active',i===(looping?boundary-1:0));
+   b.setAttribute('aria-current',String(b.classList.contains('active')));
    b.onclick=()=>chooseBar(looping?null:i||1);
    b.title=looping?'Return to full phrase':'Loop into '+chords[i||1].name;
    road.append(b);
  });
  road.style.gridTemplateColumns='repeat('+Math.min(4,road.children.length)+',minmax(0,1fr))';
- $('[data-range]').textContent=looping?'Full phrase':'Loop change';
+ $('[data-range]').innerHTML=StudioUI.icon('repeat')+(looping?'Full phrase':'Loop change');
  $('[data-range]').disabled=toggle.disabled;
  $('[data-theory]').textContent=selectedBar?theoryCue(chords.slice(selectedBar-1,selectedBar+1),ns.map(n=>({...n,step:n.step-(selectedBar-1)*8}))):$('[data-theory]').textContent;
  view.prepare(current,sessionEvents(false),$('[data-expression]').value,lowFret);$('[data-key]').value=config.key;paint();}
- function paint(){const memory=mode==='play'||mode==='improvise';
+ function usesRecall(){return mode==='improvise'||mode==='play'&&(checking||$('[data-turn]').value!=='with');}
+ function paint(){const memory=usesRecall();
  panel.dataset.turn=mode||'idle';panel.classList.toggle('guided-hint',hint);
  $('[data-jam]').setAttribute('aria-pressed',String(mode==='improvise'));panel.classList.toggle('memory-play',memory&&!hint);
  $('[data-hint]').hidden=!memory;$('[data-hint]').setAttribute('aria-pressed',String(hint));
@@ -728,18 +736,24 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
  $('[data-position]').value=config.shape;
  $('[data-registers]').value=config.octaves;
  $('[data-width]').value=config.width;
- $('[data-pause]').textContent=paused?'▶':'Ⅱ';$('[data-pause]').setAttribute('aria-label',paused?'Resume playback':'Pause playback');}
- function stop(){view.halt();cancelTest();wake?.release();wake=null;previousNote=null;rail.getAnimations({subtree:true}).forEach(a=>a.cancel());panel.classList.remove('recalling');token++;listener.stop();runner.stop();voice?.dispose();bass?.dispose();click?.dispose();voice=bass=click=null;mode=null;paused=false;view.reveal(false);$('[data-landing-hit]').setAttribute('visibility','hidden');paint();cue.textContent='';}
- function visual(e,d){panel.classList.toggle('recalling',e.turn==='Answer');$('[data-phrase-turn]').textContent=e.countIn?'Count in':e.turn|| (mode==='play'?'Play from memory':mode==='listen'?'Listen':'Sing from memory');const beat=e.step%8;
+ $('[data-pause]').innerHTML=StudioUI.icon(paused?'play':'pause');
+ $('[data-pause]').disabled=!mode;
+ $('[data-pause]').title=paused?'Resume playback':'Pause playback';
+ $('[data-less]').disabled=repeats===1;$('[data-more]').disabled=repeats===32;
+ $('[data-faster]').disabled=+speed.value>=120;$('[data-slower]').disabled=+speed.value<=30;
+ $('[data-pause]').setAttribute('aria-label',paused?'Resume playback':'Pause playback');}
+ function stop(){micNotice.hidden=true;view.halt();cancelTest();wake?.release();wake=null;previousNote=null;rail.getAnimations({subtree:true}).forEach(a=>a.cancel());rail.querySelector('i').style.left='0';rail.querySelector('.current')?.classList.remove('current');panel.classList.remove('recalling');token++;listener.stop();runner.stop();voice?.dispose();bass?.dispose();click?.dispose();voice=bass=click=null;mode=null;paused=false;view.reveal(false);$('[data-landing-hit]').setAttribute('visibility','hidden');paint();cue.textContent='';}
+ function visual(e,d){panel.classList.toggle('recalling',e.turn==='Answer');$('[data-phrase-turn]').textContent=e.countIn?'Count in':e.turn|| (mode==='play'?(!checking&&$('[data-turn]').value==='with'?'Play with me':$('[data-mic]').checked?'Play from memory':'Play without scoring'):mode==='listen'?'Listen':'Sing from memory');const beat=e.step%8;
  rail.querySelectorAll('span').forEach((n,i)=>n.classList.toggle('current',i===beat));
  const cursor=rail.querySelector('i');
+ cursor.getAnimations().forEach(a=>a.cancel());
  cursor.style.left=beat*12.5+'%';
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)cursor.animate([{left:beat*12.5+'%'},{left:(beat+1)*12.5+'%'}],{duration:30000/+speed.value,fill:'forwards'});
  if(e.turn==='Listen')panel.classList.remove('memory-play');
  if(e.turn==='Answer')panel.classList.toggle('memory-play',!hint);
  if(mode==='improvise'&&!e.countIn)$('[data-phrase-turn]').textContent=['Keep the ending. Invent the beginning.','Keep the notes. Change the rhythm.','Leave two beats of space.','Answer with fewer notes.'][(round-1)%4];
- if(e.countIn){cue.textContent=String(Math.floor(e.step/2)+1);return;}if(mode!=='play')cue.textContent='';panel.querySelectorAll('[data-chord]').forEach(n=>{n.classList.toggle('active',+n.dataset.chord===e.bar);n.setAttribute('aria-current',+n.dataset.chord===e.bar?'true':'false');});
- view.display(e,d,(mode==='sing'||mode==='play'&&e.turn!=='Listen'||mode==='improvise')&&!hint);
+ if(e.countIn){cue.textContent=String(Math.floor(e.step/2)+1);return;}if(mode!=='play'||e.step===0&&cue.textContent==='4')cue.textContent='';panel.querySelectorAll('[data-chord]').forEach(n=>{n.classList.toggle('active',+n.dataset.chord===e.bar);n.setAttribute('aria-current',+n.dataset.chord===e.bar?'true':'false');});
+ view.display(e,d,(mode==='sing'||usesRecall()&&e.turn!=='Listen')&&!hint);
  panel.querySelectorAll('[data-ambient-tab]').forEach(n=>n.classList.toggle('active',e.held?.step===+n.dataset.ambientTab));$('.ambient-scroll').scrollLeft=Math.max(0,e.step*50-100);}
  const runner=new PracticePatterns.Runner({clock:()=>Tone.now()*1000,play(e,d){if(!panel.isConnected){stop();return;}const ticket=token;Tone.Draw.schedule(()=>{if(ticket===token&&!paused)visual(e,d);},Tone.now()+.018);if(e.step%2===0)click.triggerAttackRelease('C5',.025,Tone.now(),e.countIn?.3:.06);if(e.countIn)return;const scored=(looping||checking&&Number.isInteger(config.gestureDay))?(e.loopLanding&&e.landingNote):(e.step%8===0&&e.note);if(mode==='play'&&e.turn!=='Listen'&&scored&&(checking||$('[data-turn]').value!=='with'))listener.expect(scored.midi,e.chord+' → '+PracticePatterns.noteName(scored.midi),d*Math.min(scored.length,8-e.step%8),{bar:e.bar,fret:scored.fret,string:scored.string},1000*(Tone.now()-Tone.immediate()));const track=bank.tracks[config.trackId]||bank.tracks[bank.recommended(config)];
  bank.accompany(track,e,d,voice,bass);
@@ -798,13 +812,18 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
    if(checking)return events.filter(e=>e.countIn||e.bar<2);
    return bank.turns(events,mode==='play'&&$('[data-turn]').value==='respond');
  }
- async function begin(next){stop();if(marking)resetRange();usedHint=false;timing=[];allSecure=true;$('[data-adapt]').hidden=true;hint=false;attempts=0;hits=0;round=1;octave=0;results=[];firstPass=true;$('[data-landing-summary]').hidden=true;if(root.DailyPractice?.active){cue.textContent='Finish your timed session on Dashboard first.';return;}root.stopLicks?.();root.stopProgression?.();root.stopRoutine?.();root.stopMetronome?.();if(typeof audioTrack!=='undefined')audioTrack.pause();mode=next;lastTurn=next;paint();const id=++token;cue.textContent='Loading…';redraw();$('.ambient-scroll').scrollLeft=0;try{if(!range?.end&&next==='play'&&$('[data-mic]').checked&&(checking||$('[data-turn]').value!=='with')){cue.textContent='Use headphones · requesting microphone…';const [,ready]=await Promise.all([ensureTone(),listener.start()]);if(!ready||id!==token)return;}else await ensureTone();await StudioSound.load();if(id!==token)return;navigator.wakeLock?.request('screen').then(lock=>{if(id===token)wake=lock;else lock.release();}).catch(()=>{});
- voice=StudioSound.voice('guitar');bass=StudioSound.voice('bass');click=new Tone.Synth({oscillator:{type:'sine'},envelope:{attack:.001,decay:.02,sustain:0,release:.01}}).toDestination();runner.start(sessionEvents(true),{bpm:+speed.value});if(paused)runner.pause();}catch(e){if(id!==token)return;stop();cue.textContent=next==='play'?(e.name==='NotAllowedError'?'Microphone access denied. Allow it in your browser, then tap Play.':e.message||'Microphone unavailable. Try Play again.'):'Audio unavailable. Tap to retry.';cue.dataset.feedback='unclear';}}
+ async function begin(next){stop();if(marking)resetRange();usedHint=false;timing=[];allSecure=true;$('[data-adapt]').hidden=true;hint=false;attempts=0;hits=0;round=1;octave=0;results=[];firstPass=true;$('[data-landing-summary]').hidden=true;if(root.DailyPractice?.active){cue.textContent='Finish your timed session on Dashboard first.';return;}root.stopLicks?.();root.stopProgression?.();root.stopRoutine?.();root.stopMetronome?.();if(typeof audioTrack!=='undefined')audioTrack.pause();mode=next;lastTurn=next;paint();const id=++token;cue.dataset.feedback='';cue.textContent='Loading…';redraw();$('.ambient-scroll').scrollLeft=0;try{if(!range?.end&&next==='play'&&$('[data-mic]').checked&&(checking||$('[data-turn]').value!=='with')){cue.textContent='Use headphones · requesting microphone…';const [,ready]=await Promise.all([ensureTone(),listener.start().catch(error=>{
+   if(error.name==='NotAllowedError'||error.name==='SecurityError')throw new Error('mic-blocked');
+   throw error;
+ })]);if(!ready||id!==token)return;}else await ensureTone();await StudioSound.load();if(id!==token)return;navigator.wakeLock?.request('screen').then(lock=>{if(id===token)wake=lock;else lock.release();}).catch(()=>{});
+ voice=StudioSound.voice('guitar');bass=StudioSound.voice('bass');click=new Tone.Synth({oscillator:{type:'sine'},envelope:{attack:.001,decay:.02,sustain:0,release:.01}}).toDestination();runner.start(sessionEvents(true),{bpm:+speed.value});if(paused)runner.pause();}catch(e){if(id!==token)return;stop();
+ if(e.message==='mic-blocked'){micNotice.hidden=false;return;}
+ cue.textContent=next==='play'?(e.message||'Microphone unavailable. Try Play again.'):'Audio unavailable. Tap to retry.';cue.dataset.feedback='unclear';}}
  panel.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(checking&&assignment)root.AmbientLesson.configure(assignment);return mode===b.dataset.mode?stop():begin(b.dataset.mode);});$('[data-spin]').onclick=()=>{resetRange();const next=mode||'listen';const current=bank.phraseFor(config.phraseId);
  if(current.song){const tunes=bank.phrases.filter(p=>p.song);config.phraseId=tunes[(tunes.indexOf(current)+1)%tunes.length].id;variation=0;begin(next);return;}
- variation=(variation+1)%bank.phrases.filter(p=>p.style===bank.phraseFor(config.phraseId).style).length;octave=0;begin(next);};rhythm.onchange=()=>{resetRange();if(mode)begin(mode);else redraw();};function tempo(delta){speed.value=Math.max(30,Math.min(120,+speed.value+delta));$('[data-bpm]').textContent=speed.value+' BPM';runner.bpm=+speed.value;runner.setSpeed(100);}$('[data-slower]').onclick=()=>tempo(-5);$('[data-faster]').onclick=()=>tempo(5);
+ variation=(variation+1)%bank.phrases.filter(p=>p.style===bank.phraseFor(config.phraseId).style).length;octave=0;begin(next);};rhythm.onchange=()=>{resetRange();if(mode)begin(mode);else redraw();};function tempo(delta){speed.value=Math.max(30,Math.min(120,+speed.value+delta));$('[data-bpm]').textContent=speed.value+' BPM';runner.bpm=+speed.value;runner.setSpeed(100);paint();}$('[data-slower]').onclick=()=>tempo(-5);$('[data-faster]').onclick=()=>tempo(5);
  $('[data-key]').onchange=()=>{const next=mode;config=settings({...config,key:+$('[data-key]').value});octave=0;if(next)begin(next);else redraw();};
- $('[data-pause]').onclick=()=>{if(!mode)return;if(paused){paused=false;runner.resume();}else{paused=true;view.halt();listener.suspend();runner.pause();voice?.releaseAll?.();}paint();};let lastTurn='listen';$('[data-repeat]').onclick=()=>begin(mode||lastTurn);
+ $('[data-pause]').onclick=()=>{if(!mode)return;if(paused){paused=false;runner.resume();}else{paused=true;view.halt();rail.getAnimations({subtree:true}).forEach(a=>a.pause());listener.suspend();runner.pause();voice?.releaseAll?.();}paint();};let lastTurn='listen';$('[data-repeat]').onclick=()=>begin(mode||lastTurn);
  root.AmbientLesson.notes=()=>melody(rhythm.value,variation,config);
  root.AmbientLesson.chords=()=>harmony(config);
  root.AmbientLesson.score=()=>tab(rhythm.value,0,variation,config,0);

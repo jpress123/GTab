@@ -1,16 +1,16 @@
 (function (root) {
-  root.mountPhraseLibrary = function ({shelf,board,draft,send,goMix}) {
+  root.mountPhraseLibrary = function ({shelf,board,draft,paint,send,goMix}) {
     const bank=root.PhraseBank;
     const section=document.createElement('section');
     section.className='library-audio-card phrase-browser';
-    section.innerHTML=`<h2>Phrase library</h2>
+    section.innerHTML=`<article class="phrase-picker"><h2>${StudioUI.icon('wave')}Phrases</h2>
       <label>Style <select data-family><option>Triads</option><option>Blues</option><option>Harris</option><option>Enclosures</option><option>Licks</option><option>Jazz standards</option></select></label>
       <label>Phrase <select data-phrase></select></label>
       <label>Note pattern <select data-pattern><option value="lyrical">Long pickup</option><option value="mixed">Quarter · quarter · half</option><option value="half">Half · quarter · quarter</option><option value="quarters">Quarter notes</option><option value="pickup">Beat-four pickup</option><option value="spacious">Long opening</option></select></label>
-      <p data-score hidden></p><button data-listen>Hear phrase</button><button data-practice>Practice phrase</button><button data-mix>Use in Mixing Board</button>
-      <h3>Backing tracks</h3><label>Arrangement <select data-track></select></label>
-      <button data-backing>Hear backing</button><button data-use-track>Use backing</button><p data-message role="status"></p>
-      <details><summary>Study sources</summary><p>Original studies develop ten motifs per style with five endings. Backings follow your progression, key and tempo.</p>
+      <p data-score hidden></p><div class="sample-actions"><button data-listen>Hear phrase</button><button data-practice>Practice phrase</button><button data-mix>Send to board</button></div></article>
+      <article class="backing-picker"><h2>${StudioUI.icon('note')}Backing tracks</h2><label>Arrangement <select data-track></select></label>
+      <div class="sample-actions"><button data-backing>Hear backing</button><button data-use-track>Use backing</button></div></article><p data-message role="status"></p>
+      <details class="workspace-details"><summary>Study sources</summary><p>Original studies develop ten motifs per style with five endings. Backings follow your progression, key and tempo.</p>
       <a href="https://online.berklee.edu/courses/private-guitar-lesson-level-5">Triad voice leading · Berklee</a> ·
       <a href="https://truefire.com/blues-guitar-lessons/kings-bb-king/c77">Blues phrasing · Andy Aledort</a> ·
       <a href="https://barryharrismethod.com/method/6.5">Surrounds · Harris workshops</a></details>`;
@@ -48,7 +48,7 @@
       button.onclick=()=>{stop();Object.assign(draft,{preset,key,phraseId,trackId,mode:preset==='minor'?'minor':'major',tempo:50,octaves:1});refresh();send();};
       goals.append(button);
     }
-    shelf.querySelector('.workspace-title').after(goals);
+    section.after(goals);
     const lessons=document.createElement('details');
     lessons.className='workspace-details';
     lessons.innerHTML='<summary>André Fludd · Keystone blues lessons</summary>';
@@ -62,7 +62,7 @@
     lessons.append(list);section.after(lessons);
     const channel=document.createElement('div');
     channel.className='console-source';
-    channel.innerHTML='<h3>Phrase & backing</h3><label>Phrase <select data-board-phrase></select></label><label>Note pattern <select data-board-pattern></select></label><label>Backing <select data-board-track></select></label>';
+    channel.innerHTML='<h3>Phrase & backing</h3><label>Phrase <select data-board-phrase></select></label><label>Note pattern <select data-board-pattern></select></label><label>Arrangement <select data-board-track></select></label>';
     const backing=document.createElement('div');backing.className='console-source';
     backing.innerHTML='<h3>Backing</h3>';backing.append(channel.lastElementChild);
     channel.querySelector('h3').textContent='Phrase & pattern';
@@ -79,7 +79,9 @@
     const option=(name,value)=>new Option(name,value);
     const stylePicker=family.cloneNode(true);
     stylePicker.removeAttribute('data-family');stylePicker.setAttribute('aria-label','Phrase family');
-    boardPhrase.parentElement.before(stylePicker);
+    const familyLabel=document.createElement('label');familyLabel.append('Style',stylePicker);
+    boardPhrase.parentElement.before(familyLabel);
+    channel.append(channel.querySelector('[data-pass]').parentElement,channel.querySelector('[data-sample]'),channel.querySelector('[data-board-msg]'));
     function boardOptions(){
       const group=bank.phrases.filter(p=>p.style===stylePicker.value);
       boardPhrase.replaceChildren(...group.map(p=>option(p.name,p.id)));
@@ -91,10 +93,12 @@
     }
     function fillTracks(select,cfg,selected){
       const rec=bank.recommended(cfg);
-      select.replaceChildren(...bank.tracks.map(t=>option(t.name+(t.id===rec?' · recommended':''),t.id)));
+      select.replaceChildren(...bank.tracks.map(t=>option((t.id===rec?'★ ':'')+t.name,t.id)));
       select.value=String(selected??rec);
+      select.title='Recommended · '+bank.tracks.find(t=>t.id===rec)?.name;
     }
     function refresh(){
+      paint();
       draft.phraseId=bank.phraseFor(draft.phraseId).id;
       stylePicker.value=bank.phraseFor(draft.phraseId).style;boardOptions();
       boardPhrase.value=draft.phraseId;boardPattern.value=draft.rhythm||'lyrical';

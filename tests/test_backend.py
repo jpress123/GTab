@@ -1,6 +1,7 @@
 """HTTP boundary and worker lifecycle checks; inference is verified separately."""
 import http.client
 import json
+import re
 from pathlib import Path
 import tempfile
 import threading
@@ -37,6 +38,15 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(self.request('GET', '/')[0], 200)
         for path in ('/.git/config', '/backend/server.py', '/.gtab-data/model-cache', '/assets/samples/../../README.md'):
             self.assertEqual(self.request('GET', path)[0], 404)
+
+    def test_workspace_dependencies_are_served(self):
+        html = self.request('GET', '/')[1].decode()
+        assets = re.findall(r'(?:src|href)="([\w.-]+\.(?:css|js))"', html)
+        self.assertIn('workspace.css', assets)
+        self.assertIn('studio-ui.js', assets)
+        for asset in assets:
+            with self.subTest(asset=asset):
+                self.assertEqual(self.request('GET', '/' + asset)[0], 200)
 
     def test_origin_and_host_rejected(self):
         self.assertEqual(self.request('GET', '/api/health', headers={'Host':'evil.example'})[0], 403)

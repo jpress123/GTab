@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>GTab — Guitar Practice Studio</title>
     <script src="Tone.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+
     <style>
 :root {
   --tweed-beige: #D4A574;
@@ -378,13 +378,14 @@ body::before {
 ::-webkit-scrollbar-thumb:hover { background:#a05818; }
     </style>
     <link rel="stylesheet" href="studio.css">
+    <link rel="stylesheet" href="workspace.css">
 </head>
 <body>
 <div id="app">
 
 <div id="header">
   <div class="app-title">GTab</div>
-  <div class="header-nav">
+  <div class="header-nav" role="navigation" aria-label="GTab">
     <button class="nav-btn" data-screen="import-screen" id="nav-import">Dashboard</button>
     <button class="nav-btn active" data-screen="lesson-screen" id="nav-practice">Practice</button>
     <button class="nav-btn" data-screen="prog-screen" id="nav-prog">Mixing Board</button>
@@ -564,6 +565,7 @@ body::before {
 
 <script src="practice-patterns.js"></script>
 <script src="guitar-notation.js"></script>
+<script src="studio-ui.js"></script>
 <script src="performance-view.js"></script>
 <script src="audio-engine.js"></script>
 <script src="stem-client.js"></script>
@@ -669,7 +671,6 @@ async function ensureTone(){
   toneLoading=(async()=>{
     if(typeof Tone==='undefined')throw new Error('Audio engine unavailable. Reload and try again.');
     await Tone.start();
-    showToast('Loading recorded guitar and bass…');
     await StudioSound.load();
     metroSynth=new Tone.MembraneSynth({pitchDecay:.01,octaves:4,envelope:{attack:.001,decay:.1,sustain:0,release:.05}}).toDestination();
     metroSynth.volume.value=-12;
@@ -835,7 +836,11 @@ function showScreen(id){
   if(S.screen!==id){window.AmbientLesson?.stop?.();document.querySelectorAll('audio').forEach(a=>a.pause());stopLicks();window.PlayingCoach?.close();audioTrack.pause();S.playing=false;el('t-play').classList.remove('active');stopMetronome();if(S.screen==='prog-screen')stopProgression();}
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   el(id).classList.add('active');S.screen=id;
-  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    const active=b.dataset.screen===id;
+    b.classList.toggle('active',active);
+    if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  });
 }
 function showToast(msg){const t=el('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);}
 

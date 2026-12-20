@@ -6,7 +6,7 @@ import json
 import re
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'site-dist'
-FILES = ['index.html','coach.js','Tone.js','Tone.js.LICENSE.txt','studio.css','performance-view.js','audio-engine.js','stem-client.js','guitar-notation.js','practice-patterns.js','practice-ui.js','performance.js','levels.js','routine.js','private-study.js','book-library.js','dashboard.js','session-data.js','practice-focus.js','daily-practice.js','weekly-path.js','jazz-standards.js','phrase-bank.js','bank-library.js']
+FILES = ['index.html','coach.js','Tone.js','Tone.js.LICENSE.txt','studio.css','workspace.css','studio-ui.js','performance-view.js','audio-engine.js','stem-client.js','guitar-notation.js','practice-patterns.js','practice-ui.js','performance.js','levels.js','routine.js','private-study.js','book-library.js','dashboard.js','session-data.js','practice-focus.js','daily-practice.js','weekly-path.js','jazz-standards.js','phrase-bank.js','bank-library.js']
 def build():
     if OUT.exists():
         shutil.rmtree(OUT)
