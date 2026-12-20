@@ -183,3 +183,53 @@ html,body{overscroll-behavior-y:none}#app{height:100dvh;padding-bottom:env(safe-
 #app .coach-link {display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0; color:#efcea1}
 #app .ambient-tab rect.score-touch {fill:transparent;stroke:none;pointer-events:all}
 #app .ambient-tab [data-ambient-tab]:focus-visible {outline:2px solid #ffd790}
+/* Synchronized performance lesson */
+#app #lesson-screen,#app .ambient-stage,#app .ambient-lesson {background:#131411;color:#f2efe7}
+#app .ambient-stage {border:0;padding:0;box-shadow:none;overflow:visible}
+#app .ambient-lesson {max-width:1080px;display:flex;flex-direction:column}
+#app .ambient-lesson>.ambient-method {order:5}
+#app .ambient-controls [data-mode],#app .ambient-road button,#app .lesson-tools button {background:#212422;border:1px solid #41453e;color:#efece6;border-radius:7px}
+#app .ambient-road button.active,#app .ambient-controls [aria-pressed=true] {background:#253d49;color:#89d7ff;border-color:#589fc6}
+.solo-head {display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #353631;padding:6px 0 10px}
+.solo-head small,.solo-caption b,.key-line strong {color:#74c8f4}
+.solo-head small {text-transform:uppercase;letter-spacing:.12em;font:600 12px system-ui}
+#app .solo-head h2 {color:#f4f2e9;margin:5px 0;font:400 clamp(22px,3.6vw,40px)/1.15 system-ui;letter-spacing:-.04em}
+.key-line {font:15px system-ui;color:#b5b7b1}
+.key-line b {color:#efeee6}
+.fingering {width:clamp(125px,29%,235px);flex-shrink:0;overflow:hidden;border-radius:6px;background:#1f201c}
+.fingering svg {display:block;width:100%}
+#app .ambient-neck {background:#20211b;border-radius:2px;overflow:hidden;border:0}
+#app .ambient-neck svg {width:100%;max-height:none!important;background:#20211b}
+#app .ambient-neck text {text-anchor:middle;fill:#bcbeb3;font:14px system-ui}
+#app .degree circle {fill:#282d29;stroke:#47504c}
+#app .degree text {font-size:12px;fill:#e4e6df}
+#app .performer text {fill:#141615;font-weight:700}
+#app .performer circle {stroke:#fff;filter:drop-shadow(0 0 6px #83ccff)}
+#app .ambient-neck .ambient-target {stroke:#ebc36f;stroke-width:1.6;fill:none}
+#app .ambient-stage .solo-caption {font:clamp(18px,2.6vw,29px)/1.22 Georgia,serif;margin:10px 0;min-height:2.45em;text-align:left}
+.solo-caption em {font-style:normal;color:#f2ce85}
+.solo-caption small {display:block;margin-top:6px;color:#c1c4be;font:14px/1.4 system-ui}
+.live-tab {position:relative;overflow:hidden;border-block:1px solid #333631;background:#121310;height:139px}
+.live-tab svg {display:block;max-width:none;will-change:transform;text-anchor:middle;fill:#cacdc6;font:13px system-ui}
+.live-tab .tab-digit {font:600 15px system-ui;fill:white;stroke:#121310;stroke-width:5px;paint-order:stroke}
+.live-tab i {position:absolute;top:3px;bottom:3px;left:43%;width:2px;background:#63c2ff;box-shadow:0 0 10px 2px #439cdd}
+.live-tab small {position:absolute;bottom:3px;left:4px;letter-spacing:.1em;color:#85bcdf;font-size:10px}
+#app .ambient-lesson:is(.memory-play,[data-turn=sing]) :is(.degree,.performer,.live-tab,.fingering,.solo-caption){visibility:hidden}
+#app .ambient-stage .pulse-rail {margin:4px auto}
+#app .ambient-stage .ambient-chart {margin:6px 0}
+#app .ambient-lesson .ambient-method summary {color:#b8cbd4}
+@media(min-aspect-ratio: 6/5) and (min-width:740px){
+ #app .ambient-lesson {max-width:min(1100px,110vh)}
+ .fingering {width:154px}
+ #app .solo-head h2 {font-size:26px;margin:1px 0}
+ .solo-head {padding:2px 0}
+ #app .ambient-stage .solo-caption {font-size:20px;margin:6px 0}
+ #app .ambient-stage [data-phrase-turn] {font-size:14px;margin:2px}
+ .live-tab {height:112px}
+ .live-tab svg {height:112px}
+}
+#app .ambient-lesson [data-wire],#app .ambient-lesson [data-mini] {fill:none}
+#app .ambient-lesson .solo-recall {order:3}
+#app .ambient-stage .live-tab small {background:#121310;padding:1px 3px}
+#app .ambient-lesson:not(.memory-play)[data-turn=play] .ambient-target {visibility:visible}
+#app .ambient-lesson .ambient-neck [data-landing-hit][visibility=visible] {stroke:#78ff9c;stroke-width:3;fill:#206939}

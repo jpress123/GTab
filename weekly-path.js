@@ -218,6 +218,7 @@ function mountWeekPhrase(node,m,start){
      cfg.tempo=Math.max(30,Math.min(cfg.tempo,weak.settings.tempo-5));
      cfg.goal=GTabCoach.suggestion(weak);
    }
+   if(day===6){cfg.scaleDay=true;cfg.goal='Answer the landing with a scale turn. Then try the recall test.';}
    const full=AmbientLessonModel.events(cfg.rhythm,0,false,cfg);
    events=AmbientLessonModel.changeLoop(full,cfg.focusBar);
    if(!events.length)events=full;
@@ -245,7 +246,7 @@ function mountWeekPhrase(node,m,start){
    if(root.DailyPractice?.active){get('[data-status]').textContent='Finish your timed session first.';return;}
    stop();root.AmbientLesson.configure(cfg);
    const last=history().filter(s=>s.weekMission===m.index&&s.at<+midnight&&s.at>=+midnight-86400000*1.05&&s.settings?.progression===AmbientLessonModel.harmony(cfg).map(c=>c.name).join('/')&&s.settings.mode==='play').at(-1);
-   const previous=day===6?cfg:day>0?{...cfg,gestureDay:day-1,focusBar:last?.settings.focusBar||null}:null;
+   const previous=day===6?{...cfg,scaleDay:false,goal:undefined}:day>0?{...cfg,gestureDay:day-1,focusBar:last?.settings.focusBar||null}:null;
    root.AmbientLesson.offerRecall(previous,cfg,day===6);
  };
  get('[data-open]').onclick=()=>{
@@ -261,7 +262,7 @@ function mountWeekPhrase(node,m,start){
      voice=StudioSound.voice('guitar');bass=StudioSound.voice('bass');
      runner=new PracticePatterns.Runner({play(e,d){
        PhraseBank.accompany(PhraseBank.tracks[PhraseBank.recommended(cfg)],e,d,voice,bass);
-       if(e.note)StudioSound.lead(voice,e.note,d,cfg.expression);
+       if(e.note)StudioSound.lead(voice,e.note,d,cfg.expression,cfg.study,cfg.gestureDay);
        get('[data-chords]').textContent=e.chord;
        box.querySelectorAll('[data-point]').forEach(g=>g.classList.toggle('active',!!e.held&&g.dataset.point===e.held.string+e.held.fret));
      },onFinish:()=>{stop();get('[data-chords]').textContent=events[0].chord+' → '+events[events.length-1].chord;}});
@@ -341,7 +342,7 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
    const shape=shapes.includes(value.shape)?value.shape:null;
    const position=shape?(key-({E:4,A:9,D:2}[shape])+12)%12:Math.max(1,Math.min(7,+value.position||4));
    return {key,shape,position,width:[3,4,5].includes(+value.width)?+value.width:5,
-     level:value.level,focusBar:value.focusBar,expression:value.expression,customWeek:!!value.customWeek,study:value.study,goal:value.goal,gestureDay:Number.isInteger(value.gestureDay)?value.gestureDay:null,gesture:value.gesture||0,weeklyKey:value.weeklyKey,mode:value.mode,passing:!!value.passing,trackId:value.trackId,
+     scaleDay:!!value.scaleDay,level:value.level,focusBar:value.focusBar,expression:value.expression,customWeek:!!value.customWeek,study:value.study,goal:value.goal,gestureDay:Number.isInteger(value.gestureDay)?value.gestureDay:null,gesture:value.gesture||0,weeklyKey:value.weeklyKey,mode:value.mode,passing:!!value.passing,trackId:value.trackId,
      preset:recipes[value.preset]?value.preset:'minor',octaves:[2,3].includes(+value.octaves)?+value.octaves:1,
      ...(value.phraseId?{phraseId:root.PhraseBank.phraseFor(value.phraseId).id}:{})};
  }
@@ -358,7 +359,24 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
  function place(notes,maxStart=19){let best;for(let lo=0;lo<=maxStart;lo++){let previous=null,cost=Math.abs(lo-5)*.5;const mapped=[];for(const n of notes){const candidates=open.map((m,i)=>({string:strings[i],si:i,fret:n.midi-m})).filter(p=>p.fret>=lo&&p.fret<=lo+4&&p.fret<=24);if(!candidates.length){cost=Infinity;break;}candidates.sort((a,b)=>move(a)-move(b));const pos=candidates[0];cost+=move(pos);mapped.push({...n,string:pos.string,fret:pos.fret});previous=pos;function move(p){return previous?Math.abs(p.fret-previous.fret)+Math.abs(p.si-previous.si)*1.5:Math.abs(p.fret-(lo+2))*.2;}}if(!best||cost<best.cost)best={cost,notes:mapped,lo};}if(!Number.isFinite(best?.cost))throw new Error('No compact fingering available');return best;}
  const gestureCues=['Sing the triad into the next chord.','Color the opening with the seventh.','Surround the landing from above and below.','Answer with a pentatonic pickup.','Leave a breath before the pickup.','Keystone pentatonics · sing the minor third.'];
  function canStudyGesture(c){return (Number.isInteger(c.gestureDay)||['minor','blues'].includes(c.preset))&&!root.PhraseBank.phraseFor(c.phraseId).song;}
- function melody(rhythm='mixed',variation=0,value={}){const c=settings(value),chords=harmony(c);if(c.phraseId){
+ function melody(rhythm='mixed',variation=0,value={}){
+   const c=settings(value),chords=harmony(c);
+   if(c.scaleDay&&chords[c.focusBar]){
+     const base=melody(rhythm,variation,{...c,scaleDay:false}),start=c.focusBar*8;
+     const landing=base.find(n=>n.step===start);
+     if(!landing)return base;
+     const minor=c.mode?c.mode==='minor':['minor','andalusian','neoclassical'].includes(c.preset);
+     const scale=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+     const pool=[];
+     open.forEach((m,i)=>{for(let fret=c.position;fret<c.position+c.width;fret++){
+       if(scale.includes((m+fret-c.key)%12))pool.push({string:strings[i],fret,midi:m+fret});
+     }});
+     const neighbor=sign=>pool.filter(n=>sign*(n.midi-landing.midi)>0).sort((a,b)=>sign*(a.midi-b.midi))[0];
+     const up=neighbor(1),down=neighbor(-1);
+     const answer=[landing,up||down,down||up,landing].map((n,i)=>({...n,step:start+[0,3,4,5][i],length:[2,1,1,2][i],gesture:true}));
+     return [...base.filter(n=>n.step<start),...answer,...base.filter(n=>n.step>=start+8)];
+   }
+   if(c.phraseId){
    const base=Number.isInteger(c.weeklyKey)?harmony({...c,key:c.weeklyKey}):chords;
    const notes=root.PhraseBank.compose(c,base,rhythm,variation);
    if(Number.isInteger(c.study)){
@@ -496,11 +514,6 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
  let cleanup=()=>{};
  const bank=root.PhraseBank;
  let config=settings({phraseId:bank.phrases[0].id,shape:'E',octaves:1}),octave=0,lowFret=5;
- const x=f=>108+(f-lowFret)*500/((config.width||5)-1),y=s=>40+strings.indexOf(s)*27;
- function neck(){let svg='<svg viewBox="0 0 700 225" role="img" aria-label="Fretboard, high E at top. Compact playing position. Gold ring marks the next chord landing."><rect x="50" y="20" width="620" height="165" rx="8" fill="#c9ba8c"/>';
- for(let f=lowFret;f<lowFret+(config.width||5);f++){svg+=`<line x1="${x(f)+58}" x2="${x(f)+58}" y1="20" y2="185" stroke="#726755" stroke-width="4"/><text x="${x(f)}" y="218" class="ambient-fret">${f}</text>`;}
- strings.forEach((s,i)=>{svg+=`<text x="25" y="${y(s)+6}" class="ambient-fret">${s}</text><line x1="50" x2="670" y1="${y(s)}" y2="${y(s)}" stroke="#ece9df" stroke-width="${2+i*.35}"/>`;for(let f=lowFret;f<lowFret+(config.width||5);f++){svg+=`<text x="${x(f)}" y="${y(s)+5}" class="ambient-note">${names[(open[i]+f)%12]}</text>`;}});
- svg+=`<circle cx="${x(7)}" cy="${y('D')}" r="24" class="ambient-target" data-ambient-target/><circle data-landing-hit visibility="hidden" r="24" fill="#368c4d" stroke="#ecffd9" stroke-width="3"/><g data-ambient-dot visibility="hidden"><circle r="21" fill="#13121b" stroke="#fff" stroke-width="2"/><text y="7" fill="white" font-size="23" text-anchor="middle" data-ambient-interval></text></g></svg>`;return svg;}
  function staff(notes,width,chords){
    let svg='<svg viewBox="0 0 '+width+' 164" style="width:'+width+'px!important" aria-label="Guitar treble staff, written an octave above sounding pitch">';
    for(let y=60;y<=100;y+=10)svg+='<path d="M4 '+y+'H'+(width-10)+'" stroke="#ad9675"/>';
@@ -532,8 +545,8 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
  function tab(rhythm='surround',bar=0,variation=0,value=config,register=octave,includeStaff=false,expression='Lyrical'){const chords=harmony(value),notes=melody(rhythm,variation,registerConfig(value,register)).map(n=>({...n,fret:n.fret+(value.shape?0:register*12)})),width=chords.length*400+60;let svg='<svg viewBox="0 0 '+width+' 220" style="width:'+width+'px!important" role="img" aria-label="Continuous transposed phrase tablature">';
  strings.forEach((s,i)=>{svg+=`<text x="8" y="${58+i*24}" fill="#d5cfe5" font-size="15">${s}</text><line x1="30" x2="${width-10}" y1="${53+i*24}" y2="${53+i*24}" stroke="#9b8dad"/>`;});
  chords.forEach((c,i)=>{svg+=`<text x="${45+i*400}" y="22" fill="white" font-size="20">${c.name}</text>`;for(let beat=0;beat<4;beat++)svg+=`<text x="${45+i*400+beat*100}" y="215" fill="#d5cfe5">${beat+1}</text>`;});
- notes.forEach(n=>{const px=45+n.step*50,py=53+strings.indexOf(n.string)*24;svg+=`<g data-ambient-tab="${n.step}" tabindex="0" role="button" aria-label="${names[n.midi%12]} fret ${n.fret}"><title>${names[n.midi%12]} · ${n.length} eighths</title><rect class="score-touch" x="${px-23}" y="27" width="${n.length*50-3}" height="168"/><text x="${px+18}" y="36" text-anchor="middle" font-size="12" fill="#f5c474">${StudioSound.technique(n,expression,value.study)}</text><rect x="${px-12}" y="${py-14}" width="24" height="28" rx="5" fill="#302044"/><text x="${px}" y="${py+7}" text-anchor="middle" fill="white" font-size="22">${n.fret}</text><line x1="${px+13}" x2="${px+n.length*50-15}" y1="${py}" y2="${py}" stroke="#d3c6e6" stroke-width="3"/></g>`;});return (includeStaff?staff(notes,width,chords):'')+svg+'</svg>';}
- root.AmbientLesson={score:()=>tab('lyrical',0,0,config,0),mount(host){cleanup();const panel=document.createElement('section');panel.className='ambient-lesson';panel.innerHTML=`<span hidden data-variation></span><div class="ambient-controls"><button class="bak-btn" data-mode="listen">Listen</button><button class="bak-btn" data-mode="sing" aria-pressed="false" title="Sing from memory over the backing.">Sing</button><button class="bak-btn" data-mode="play" aria-pressed="false" title="Listen for target notes with your microphone. Use headphones. Tap again to stop.">Play</button><button data-hint hidden aria-pressed="false">Hint</button><div class="ambient-tempo"><button data-less aria-label="Fewer repetitions">−</button><output data-reps></output><button data-more aria-label="More repetitions">+</button></div><div class="ambient-tempo"><button data-slower aria-label="Decrease BPM">−</button><output data-bpm>45 BPM</output><button data-faster aria-label="Increase BPM">+</button><input type="hidden" data-speed value="45"></div></div><div class="ambient-settings"><label>Key <select data-key aria-label="Practice key">${names.map((n,i)=>`<option value="${i}" ${i===config.key?'selected':''}>${n}</option>`).join('')}</select></label><label>Phrasing <select data-style>${['Triads','Blues','Harris','Enclosures','Licks','Jazz standards'].map(s=>`<option>${s}</option>`).join('')}</select></label><label>Rhythm <select data-rhythm aria-label="Note pattern"><option value="lyrical">Long pickup</option><option value="mixed">Quarter · quarter · half</option><option value="half">Half · quarter · quarter</option><option value="quarters">Quarter notes</option><option value="pickup">Beat-four pickup</option><option value="spacious">Long opening</option></select></label><label>Play-along <select data-turn><option value="memory">From memory</option><option value="with">Play with me</option><option value="respond">Listen &amp; respond</option></select></label></div><details class="ambient-method"><summary>Practice setup</summary><button class="bak-btn" data-spin title="Next phrase in this style">Spin</button><label>Position <select data-position>${shapes.map(n=>`<option>${n}</option>`).join('')}</select></label> <label>Reach <select data-width><option value="3">3 frets</option><option value="4">4 frets</option><option value="5">5 frets</option></select></label> <label>Registers <select data-registers><option value="1">1 octave</option><option value="2">2 octaves</option><option value="3">3 octaves · E/A/D</option></select></label> <label>Lead <select data-expression><option>Lyrical</option><option>Clean</option><option>Bends</option><option>Slides</option><option>Vibrato</option></select></label> <label><input type="checkbox" data-mic checked> Check target notes</label><p>Sing the first two bars from memory, then answer on guitar. Each repetition uses the same phrase.</p></details><div class="ambient-stage"><div class="ambient-chart"><button data-pause aria-label="Pause playback" title="Pause or resume">Ⅱ</button><div class="ambient-road" aria-label="Chord progression">${harmony(config).map((c,i)=>`<span data-chord="${i}" class="${i===0?'active':''}">${c.name}</span>`).join('')}</div><button data-repeat aria-label="Repeat phrase" title="Restart this phrase">↻</button></div><p data-phrase-turn></p><p data-cue role="status"></p><div class="ambient-neck">${neck()}</div><div class="ambient-beats" aria-label="Four beat count">${[1,2,3,4].map(b=>`<span data-ambient-beat="${b}">${b}</span>`).join('')}</div><div data-landing-summary class="landing-summary" role="status" hidden></div><div class="ambient-tab ambient-scroll">${tab()}</div></div>`;host.append(panel);
+ notes.forEach(n=>{const px=45+n.step*50,py=53+strings.indexOf(n.string)*24;svg+=`<g data-ambient-tab="${n.step}" tabindex="0" role="button" aria-label="${names[n.midi%12]} fret ${n.fret}"><title>${names[n.midi%12]} · ${n.length} eighths</title><rect class="score-touch" x="${px-23}" y="27" width="${n.length*50-3}" height="168"/><text x="${px+18}" y="36" text-anchor="middle" font-size="12" fill="#f5c474">${StudioSound.technique(n,expression,value.study,value.gestureDay)}</text><rect x="${px-12}" y="${py-14}" width="24" height="28" rx="5" fill="#302044"/><text x="${px}" y="${py+7}" text-anchor="middle" fill="white" font-size="22">${n.fret}</text><line x1="${px+13}" x2="${px+n.length*50-15}" y1="${py}" y2="${py}" stroke="#d3c6e6" stroke-width="3"/></g>`;});return (includeStaff?staff(notes,width,chords):'')+svg+'</svg>';}
+ root.AmbientLesson={score:()=>tab('lyrical',0,0,config,0),mount(host){cleanup();const panel=document.createElement('section');panel.className='ambient-lesson';panel.innerHTML=`<span hidden data-variation></span><div class="ambient-controls"><button class="bak-btn" data-mode="listen">Listen</button><button class="bak-btn" data-mode="sing" aria-pressed="false" title="Sing from memory over the backing.">Sing</button><button class="bak-btn" data-mode="play" aria-pressed="false" title="Listen for target notes with your microphone. Use headphones. Tap again to stop.">Play</button><button data-hint hidden aria-pressed="false">Hint</button><div class="ambient-tempo"><button data-less aria-label="Fewer repetitions">−</button><output data-reps></output><button data-more aria-label="More repetitions">+</button></div><div class="ambient-tempo"><button data-slower aria-label="Decrease BPM">−</button><output data-bpm>45 BPM</output><button data-faster aria-label="Increase BPM">+</button><input type="hidden" data-speed value="45"></div></div><div class="ambient-settings"><label>Key <select data-key aria-label="Practice key">${names.map((n,i)=>`<option value="${i}" ${i===config.key?'selected':''}>${n}</option>`).join('')}</select></label><label>Phrasing <select data-style>${['Triads','Blues','Harris','Enclosures','Licks','Jazz standards'].map(s=>`<option>${s}</option>`).join('')}</select></label><label>Rhythm <select data-rhythm aria-label="Note pattern"><option value="lyrical">Long pickup</option><option value="mixed">Quarter · quarter · half</option><option value="half">Half · quarter · quarter</option><option value="quarters">Quarter notes</option><option value="pickup">Beat-four pickup</option><option value="spacious">Long opening</option></select></label><label>Play-along <select data-turn><option value="memory">From memory</option><option value="with">Play with me</option><option value="respond">Listen &amp; respond</option></select></label></div><details class="ambient-method"><summary>Practice setup</summary><button class="bak-btn" data-spin title="Next phrase in this style">Spin</button><label>Position <select data-position>${shapes.map(n=>`<option>${n}</option>`).join('')}</select></label> <label>Reach <select data-width><option value="3">3 frets</option><option value="4">4 frets</option><option value="5">5 frets</option></select></label> <label>Registers <select data-registers><option value="1">1 octave</option><option value="2">2 octaves</option><option value="3">3 octaves · E/A/D</option></select></label> <label>Lead <select data-expression><option>Lyrical</option><option>Clean</option><option>Bends</option><option>Slides</option><option>Vibrato</option><option>Full bends</option><option>Bend &amp; release</option><option>Hammer-ons</option><option>Pull-offs</option><option>Double stops</option></select></label> <label><input type="checkbox" data-mic checked> Check target notes</label><p>Sing the first two bars from memory, then answer on guitar. Each repetition uses the same phrase.</p></details><div class="ambient-stage"><div class="ambient-chart"><button data-pause aria-label="Pause playback" title="Pause or resume">Ⅱ</button><div class="ambient-road" aria-label="Chord progression">${harmony(config).map((c,i)=>`<span data-chord="${i}" class="${i===0?'active':''}">${c.name}</span>`).join('')}</div><button data-repeat aria-label="Repeat phrase" title="Restart this phrase">↻</button></div><p data-phrase-turn></p><p data-cue role="status"></p><div class="ambient-neck"></div><div class="ambient-beats" aria-label="Four beat count">${[1,2,3,4].map(b=>`<span data-ambient-beat="${b}">${b}</span>`).join('')}</div><div data-landing-summary class="landing-summary" role="status" hidden></div><div class="ambient-tab ambient-scroll">${tab()}</div></div>`;host.append(panel);
  panel.insertAdjacentHTML('beforeend','<details class="ambient-method"><summary>Theory</summary><p data-theory></p><button type="button" class="bak-btn" data-change-loop aria-pressed="false">Loop change</button> <button type="button" class="bak-btn" data-gesture>Try blues gesture</button> <a data-theory-lesson target="_blank" rel="noopener"></a></details>');
  const setup=panel.querySelector('.ambient-method');
  setup.append(panel.querySelector('.ambient-settings'));
@@ -579,10 +592,11 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
      testTimer=setTimeout(()=>{if(tester){cancelTest();device.textContent='No clear signal. Try again.';}},4000);
    }catch{if(id===token){cancelTest();device.textContent='Check microphone permission and background noise.';}}
  };
- const recallBox=document.createElement('div');recallBox.hidden=true;
+ const recallBox=document.createElement('div');recallBox.className='solo-recall';recallBox.hidden=true;
  recallBox.innerHTML='<button data-recall></button> <button data-today>Today’s phrase</button>';panel.prepend(recallBox);
  let timing=[],allSecure=true,looping=false,selectedBar=null,weekIndex,usedHint=false,wake,previousNote;
  const stage=panel.querySelector('.ambient-stage');
+ const view=PerformanceView.layout(panel),{x,y}=view;
  const toolbar=document.createElement('div');toolbar.className='lesson-tools';
  toolbar.innerHTML='<button data-range>Full phrase</button><button data-jam>Improvise</button><button data-focus>Focus</button><button data-notation aria-pressed="false">Tab</button><button data-adapt hidden></button>';
  stage.after(toolbar);
@@ -624,7 +638,7 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
    }
    stop();const ticket=token;
    try{await ensureTone();await StudioSound.load();if(ticket!==token)return;
-     voice=StudioSound.voice('guitar');StudioSound.lead(voice,note,.48,$('[data-expression]').value,config.study);
+     voice=StudioSound.voice('guitar');StudioSound.lead(voice,note,.48,$('[data-expression]').value,config.study,config.gestureDay);
      scroll.querySelectorAll('.active').forEach(n=>n.classList.remove('active'));
      mark.classList.add('active');
      cue.textContent=PracticePatterns.noteName(note.midi)+' · fret '+note.fret;
@@ -665,9 +679,9 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
    begin('play');
  };
  recallBox.querySelector('[data-today]').onclick=()=>root.AmbientLesson.configure(assignment);
- panel.querySelector('[data-hint]').onclick=()=>{hint=!hint;usedHint=true;paint();};
+ panel.querySelector('[data-hint]').onclick=()=>{hint=!hint;usedHint=true;paint();view.reveal(!hint);};
 
- const $=q=>panel.querySelector(q),speed=$('[data-speed]'),rhythm=$('[data-rhythm]'),cue=$('[data-cue]');let mode=null,variation=0,voice,click,token=0,paused=false,bass,repeats=4,round=1,results=[],firstPass=true;const listener=new root.LandingFeedback.Listener((text,kind,meta,attackMs)=>{cue.textContent=text;cue.dataset.feedback=kind;if(!meta)return;results[meta.bar]=kind;timing[meta.bar]=attackMs;if(kind==='hit'){const hit=$('[data-landing-hit]');hit.setAttribute('cx',x(meta.fret));hit.setAttribute('cy',y(meta.string));hit.setAttribute('visibility','visible');$('[data-ambient-dot] circle').setAttribute('fill','#368c4d');}});function redraw(){const current=registerConfig(config,octave),ns=melody(rhythm.value,variation,current);$('[data-theory]').textContent=theoryCue(harmony(config),ns);
+ const $=q=>panel.querySelector(q),speed=$('[data-speed]'),rhythm=$('[data-rhythm]'),cue=$('[data-cue]');let mode=null,variation=0,voice,click,token=0,paused=false,bass,repeats=4,round=1,results=[],firstPass=true;const listener=new root.LandingFeedback.Listener((text,kind,meta,attackMs)=>{cue.textContent=text;cue.dataset.feedback=kind;if(!meta)return;results[meta.bar]=kind;timing[meta.bar]=attackMs;if(kind==='hit'){const hit=$('[data-landing-hit]');hit.setAttribute('cx',x(meta.fret));hit.setAttribute('cy',y(meta.string));hit.setAttribute('visibility','visible');}});function redraw(){const current=registerConfig(config,octave),ns=melody(rhythm.value,variation,current);$('[data-theory]').textContent=theoryCue(harmony(config),ns);
  const toggle=$('[data-change-loop]');
  toggle.disabled=checking||!customLoop(lessonEvents(rhythm.value,variation,false,config,octave)).length;
  if(toggle.disabled)looping=false;
@@ -684,7 +698,7 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
    $('[data-theory]').textContent=cell.map(n=>names[n.midi%12]).join(' → ')+(config.gestureDay===5?'. Sing the minor pentatonic shape, then land with the chord. ':'. Touch the flat fifth briefly, then sing the landing. ')+$('[data-theory]').textContent;
    link.href='https://www.andrefludd.com/llgty-1#block-1794591816306';link.textContent='Library lesson · André Fludd’s Classic Minor';
  }else{link.href=lesson.url;link.textContent='Library lesson · '+lesson.title;}
- lowFret=current.position;$('.ambient-neck').innerHTML=neck();scroll.innerHTML=tab(rhythm.value,0,variation,config,octave,showStaff,$('[data-expression]').value);
+ lowFret=current.position;scroll.innerHTML=tab(rhythm.value,0,variation,config,octave,showStaff,$('[data-expression]').value);
  if(range)scroll.querySelectorAll('[data-ambient-tab]').forEach(n=>n.classList.toggle('in-range',+n.dataset.ambientTab>=range.start&&+n.dataset.ambientTab<range.end));const chords=harmony(config);
  const boundary=selectedBar||chords.findIndex((c,i)=>i&&c.name!==chords[i-1].name);
  const road=$('.ambient-road');road.replaceChildren();
@@ -700,7 +714,7 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
  $('[data-range]').textContent=looping?'Full phrase':'Loop change';
  $('[data-range]').disabled=toggle.disabled;
  $('[data-theory]').textContent=selectedBar?theoryCue(chords.slice(selectedBar-1,selectedBar+1),ns.map(n=>({...n,step:n.step-(selectedBar-1)*8}))):$('[data-theory]').textContent;
- const target=ns.find(n=>n.step>=(looping?boundary:1)*8)||ns[0];$('[data-ambient-target]').setAttribute('cx',x(target.fret));$('[data-ambient-target]').setAttribute('cy',y(target.string));$('[data-key]').value=config.key;paint();}
+ view.prepare(current,sessionEvents(false),$('[data-expression]').value,lowFret);$('[data-key]').value=config.key;paint();}
  function paint(){const memory=mode==='play'||mode==='improvise';
  panel.dataset.turn=mode||'idle';panel.classList.toggle('guided-hint',hint);
  $('[data-jam]').setAttribute('aria-pressed',String(mode==='improvise'));panel.classList.toggle('memory-play',memory&&!hint);
@@ -715,8 +729,8 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
  $('[data-registers]').value=config.octaves;
  $('[data-width]').value=config.width;
  $('[data-pause]').textContent=paused?'▶':'Ⅱ';$('[data-pause]').setAttribute('aria-label',paused?'Resume playback':'Pause playback');}
- function stop(){cancelTest();wake?.release();wake=null;previousNote=null;rail.getAnimations({subtree:true}).forEach(a=>a.cancel());panel.classList.remove('recalling');token++;listener.stop();runner.stop();voice?.dispose();bass?.dispose();click?.dispose();voice=bass=click=null;mode=null;paused=false;$('[data-landing-hit]').setAttribute('visibility','hidden');paint();cue.textContent='';}
- function visual(e){panel.classList.toggle('recalling',e.turn==='Answer');$('[data-phrase-turn]').textContent=e.countIn?'Count in':e.turn|| (mode==='play'?'Play from memory':mode==='listen'?'Listen':'Sing from memory');const beat=e.step%8;
+ function stop(){view.halt();cancelTest();wake?.release();wake=null;previousNote=null;rail.getAnimations({subtree:true}).forEach(a=>a.cancel());panel.classList.remove('recalling');token++;listener.stop();runner.stop();voice?.dispose();bass?.dispose();click?.dispose();voice=bass=click=null;mode=null;paused=false;view.reveal(false);$('[data-landing-hit]').setAttribute('visibility','hidden');paint();cue.textContent='';}
+ function visual(e,d){panel.classList.toggle('recalling',e.turn==='Answer');$('[data-phrase-turn]').textContent=e.countIn?'Count in':e.turn|| (mode==='play'?'Play from memory':mode==='listen'?'Listen':'Sing from memory');const beat=e.step%8;
  rail.querySelectorAll('span').forEach((n,i)=>n.classList.toggle('current',i===beat));
  const cursor=rail.querySelector('i');
  cursor.style.left=beat*12.5+'%';
@@ -725,21 +739,11 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
  if(e.turn==='Answer')panel.classList.toggle('memory-play',!hint);
  if(mode==='improvise'&&!e.countIn)$('[data-phrase-turn]').textContent=['Keep the ending. Invent the beginning.','Keep the notes. Change the rhythm.','Leave two beats of space.','Answer with fewer notes.'][(round-1)%4];
  if(e.countIn){cue.textContent=String(Math.floor(e.step/2)+1);return;}if(mode!=='play')cue.textContent='';panel.querySelectorAll('[data-chord]').forEach(n=>{n.classList.toggle('active',+n.dataset.chord===e.bar);n.setAttribute('aria-current',+n.dataset.chord===e.bar?'true':'false');});
- const svg=$('.ambient-neck svg');
- let trail=svg.querySelector('.note-trail');
- if(!trail){trail=document.createElementNS('http://www.w3.org/2000/svg','g');trail.setAttribute('class','note-trail');svg.insertBefore(trail,$('[data-ambient-target]'));}
- if(e.note){
-   trail.replaceChildren();
-   if(previousNote){
-     const px=x(previousNote.fret),py=y(previousNote.string);
-     trail.innerHTML='<path d="M'+px+' '+py+' L'+x(e.note.fret)+' '+y(e.note.string)+'" stroke="#744626" stroke-width="3"/><circle cx="'+px+'" cy="'+py+'" r="9" fill="#744626"/>';
-   }
-   previousNote=e.note;
- }
- const target=$('[data-ambient-target]');target.setAttribute('cx',x(e.target.fret));target.setAttribute('cy',y(e.target.string));const dot=$('[data-ambient-dot]');dot.setAttribute('visibility',e.held?'visible':'hidden');if(e.held){const hit=$('[data-landing-hit]');dot.querySelector('circle').setAttribute('fill',hit.getAttribute('visibility')==='visible'&&+hit.getAttribute('cx')===x(e.held.fret)&&+hit.getAttribute('cy')===y(e.held.string)?'#368c4d':'#13121b');dot.setAttribute('transform',`translate(${x(e.held.fret)},${y(e.held.string)})`);$('[data-ambient-interval]').textContent=PracticePatterns.INTERVALS[(e.held.midi-e.pc+12)%12];}panel.querySelectorAll('[data-ambient-tab]').forEach(n=>n.classList.toggle('active',e.held?.step===+n.dataset.ambientTab));$('.ambient-scroll').scrollLeft=Math.max(0,e.step*50-100);}
- const runner=new PracticePatterns.Runner({clock:()=>Tone.now()*1000,play(e,d){if(!panel.isConnected){stop();return;}if(!e.countIn&&e.step%8===0)$('[data-landing-hit]').setAttribute('visibility','hidden');visual(e);if(e.step%2===0)click.triggerAttackRelease('C5',.025,Tone.now(),e.countIn?.3:.06);if(e.countIn)return;const scored=(looping||checking&&Number.isInteger(config.gestureDay))?(e.loopLanding&&e.landingNote):(e.step%8===0&&e.note);if(mode==='play'&&e.turn!=='Listen'&&scored&&(checking||$('[data-turn]').value!=='with'))listener.expect(scored.midi,e.chord+' → '+PracticePatterns.noteName(scored.midi),d*Math.min(scored.length,8-e.step%8),{bar:e.bar,fret:scored.fret,string:scored.string},1000*(Tone.now()-Tone.immediate()));const track=bank.tracks[config.trackId]||bank.tracks[bank.recommended(config)];
+ view.display(e,d,(mode==='sing'||mode==='play'&&e.turn!=='Listen'||mode==='improvise')&&!hint);
+ panel.querySelectorAll('[data-ambient-tab]').forEach(n=>n.classList.toggle('active',e.held?.step===+n.dataset.ambientTab));$('.ambient-scroll').scrollLeft=Math.max(0,e.step*50-100);}
+ const runner=new PracticePatterns.Runner({clock:()=>Tone.now()*1000,play(e,d){if(!panel.isConnected){stop();return;}const ticket=token;Tone.Draw.schedule(()=>{if(ticket===token&&!paused)visual(e,d);},Tone.now()+.018);if(e.step%2===0)click.triggerAttackRelease('C5',.025,Tone.now(),e.countIn?.3:.06);if(e.countIn)return;const scored=(looping||checking&&Number.isInteger(config.gestureDay))?(e.loopLanding&&e.landingNote):(e.step%8===0&&e.note);if(mode==='play'&&e.turn!=='Listen'&&scored&&(checking||$('[data-turn]').value!=='with'))listener.expect(scored.midi,e.chord+' → '+PracticePatterns.noteName(scored.midi),d*Math.min(scored.length,8-e.step%8),{bar:e.bar,fret:scored.fret,string:scored.string},1000*(Tone.now()-Tone.immediate()));const track=bank.tracks[config.trackId]||bank.tracks[bank.recommended(config)];
  bank.accompany(track,e,d,voice,bass);
- if(e.note&&(mode==='listen'||e.turn==='Listen'||mode==='play'&&!checking&&$('[data-turn]').value==='with'))StudioSound.lead(voice,e.note,d,$('[data-expression]').value,config.study);},onFinish(){
+ if(e.note&&(mode==='listen'||e.turn==='Listen'||mode==='play'&&!checking&&$('[data-turn]').value==='with'))StudioSound.lead(voice,e.note,d,$('[data-expression]').value,config.study,config.gestureDay);},onFinish(){
    if(!mode)return;
    const events=sessionEvents(false);
    const targets=events.filter(e=>e.turn!=='Listen'&&(looping||checking?e.loopLanding:e.note&&e.step%8===0));
@@ -800,7 +804,7 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
  if(current.song){const tunes=bank.phrases.filter(p=>p.song);config.phraseId=tunes[(tunes.indexOf(current)+1)%tunes.length].id;variation=0;begin(next);return;}
  variation=(variation+1)%bank.phrases.filter(p=>p.style===bank.phraseFor(config.phraseId).style).length;octave=0;begin(next);};rhythm.onchange=()=>{resetRange();if(mode)begin(mode);else redraw();};function tempo(delta){speed.value=Math.max(30,Math.min(120,+speed.value+delta));$('[data-bpm]').textContent=speed.value+' BPM';runner.bpm=+speed.value;runner.setSpeed(100);}$('[data-slower]').onclick=()=>tempo(-5);$('[data-faster]').onclick=()=>tempo(5);
  $('[data-key]').onchange=()=>{const next=mode;config=settings({...config,key:+$('[data-key]').value});octave=0;if(next)begin(next);else redraw();};
- $('[data-pause]').onclick=()=>{if(!mode)return;if(paused){paused=false;runner.resume();}else{paused=true;listener.suspend();runner.pause();voice?.releaseAll?.();}paint();};let lastTurn='listen';$('[data-repeat]').onclick=()=>begin(mode||lastTurn);
+ $('[data-pause]').onclick=()=>{if(!mode)return;if(paused){paused=false;runner.resume();}else{paused=true;view.halt();listener.suspend();runner.pause();voice?.releaseAll?.();}paint();};let lastTurn='listen';$('[data-repeat]').onclick=()=>begin(mode||lastTurn);
  root.AmbientLesson.notes=()=>melody(rhythm.value,variation,config);
  root.AmbientLesson.chords=()=>harmony(config);
  root.AmbientLesson.score=()=>tab(rhythm.value,0,variation,config,0);

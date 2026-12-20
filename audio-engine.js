@@ -32,22 +32,15 @@ window.StudioSound = (() => {
     })();
     return ready;
   }
-  function technique(note,style='Lyrical',study){
-    if(style==='Clean')return '';
-    if(study===2&&note.step===8)return 'bend';
-    if(style==='Bends'&&note.length>=2&&note.step%8===0)return 'bend';
-    if(style==='Slides'&&note.length>=2&&note.step%8===0)return 'slide';
-    if(style==='Lyrical'&&note.length>=2&&note.step%8===0&&note.step>0){
-      if(note.step%32===8)return 'bend';
-      if(note.step%32===24)return 'slide';
-    }
-    return note.length>=3?'vibrato':'';
+  function technique(note,style,study,day){
+    const fx=PerformanceView.plan(note,style,day,study);
+    return fx.kind||(fx.vibrato?'vibrato':'');
   }
-  // Pitch envelopes affect the lead sample alone. Keep the bass and chord stable.
-  function lead(voice,note,d,style='Lyrical',study){
+  function lead(voice,note,d,style='Lyrical',study,day){
     const duration=d*note.length*.96, t=Tone.now()+.018;
-    const kind=technique(note,style,study);
-    const strength=note.velocity??(note.step%8===0?.92:note.step%2?.62:.76);
+    const fx=PerformanceView.plan(note,style,day,study);
+    const kind=fx.kind||fx.vibrato,strength=fx.strength;
+    if(fx.second)voice.triggerAttackRelease(Tone.Frequency(fx.second.midi,'midi').toNote(),duration,t,strength*.73);
     if(!kind||!voice.leads){
       voice.triggerAttackRelease(Tone.Frequency(note.midi,'midi').toNote(),duration,t,strength);
       return;
@@ -58,12 +51,11 @@ window.StudioSound = (() => {
     const source=ctx.createBufferSource(),amp=ctx.createGain();
     source.buffer=buffers.guitar[pick];source.connect(amp);Tone.connect(amp,bus);
     const rate=source.playbackRate,ratio=2**((note.midi-midi(pick))/12);
-    const rise=kind==='slide'?Math.min(.105,duration*.24):kind==='bend'?Math.min(.21,duration*.35):0;
-    rate.setValueAtTime(ratio*2**((kind==='slide'?-2:kind==='bend'?-1:0)/12),t);
-    if(rise)rate.exponentialRampToValueAtTime(ratio,t+rise);
-    for(let s=Math.max(.28,rise+.10);s<duration;s+=.015){
-      const cents=Math.sin((s-.28)*Math.PI*9.4)*Math.min(18,(s-.28)*70);
-      rate.linearRampToValueAtTime(ratio*2**(cents/1200),t+s);
+    for(let s=0;s<duration;s+=.008){
+      const {pitch}=PerformanceView.envelope(fx,duration,s);
+      const value=ratio*2**(pitch/12);
+      if(!s)rate.setValueAtTime(value,t);
+      else rate.exponentialRampToValueAtTime(value,t+s);
     }
     amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(.32*strength,t+.008);
     amp.gain.setValueAtTime(.32*strength,t+duration-.025);
