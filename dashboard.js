@@ -91,7 +91,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(root.DailyPractice.active){$('draft-status').textContent='Finish the timed session first.';return;}
    if(root.PhraseBank.phraseFor(draft.phraseId).song){$('draft-status').textContent='Choose Open in Practice for a standard, or a motif for your week.';return;}
    try{
-     localStorage.setItem('gtab-plan-'+WeeklyPractice.start,JSON.stringify({...draft,mission:WeeklyPractice.current().index}));
+     WeeklyPractice.savePlan(draft);
    }catch{$('draft-status').textContent='Could not save this week.';return;}
    PracticeHistory.refresh();WeeklyPractice.loadToday();$('nav-import').click();
  };

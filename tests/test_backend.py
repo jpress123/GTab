@@ -48,6 +48,14 @@ class BackendTests(unittest.TestCase):
             with self.subTest(asset=asset):
                 self.assertEqual(self.request('GET', '/' + asset)[0], 200)
 
+    def test_audio_seeking(self):
+        path = '/assets/samples/guitar-acoustic/A3.mp3'
+        full = self.request('GET', path)[1]
+        for byte_range, expected in [('0-1', full[:2]), ('10-19', full[10:20]), ('-100', full[-100:])]:
+            status, data = self.request('GET', path, headers={'Range': 'bytes=' + byte_range})
+            self.assertEqual((status, data), (206, expected))
+        self.assertEqual(self.request('GET', path, headers={'Range': 'bytes=999999999-'})[0], 416)
+
     def test_origin_and_host_rejected(self):
         self.assertEqual(self.request('GET', '/api/health', headers={'Host':'evil.example'})[0], 403)
         self.assertEqual(self.request('POST', '/api/jobs', b'abc', {'Origin':'https://evil.example','X-GTab-Request':'1'})[0], 403)

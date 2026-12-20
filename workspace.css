@@ -400,3 +400,31 @@ html,body,#app {background:var(--base);color:var(--ink);font:15px/1.45 var(--fon
   #app .weekly-results span {min-width:0}
   #app .ambient-controls .setup-trigger {width:42px}
 }
+
+/* Rescheduling never obscures the current assignment. */
+#app .studio-credit {flex:none;align-self:stretch;text-align:right;padding:3px max(14px,env(safe-area-inset-right)) 5px;color:#94a4b5;font:11px/14px var(--font-body)}
+#app .weekly-heading {margin:14px 0 8px;flex-wrap:wrap}
+#app .weekly-heading [data-reset-dates] {background:none;border:0;padding:0 8px;color:var(--blue);font-size:13px}
+#app .weekly-heading .xp-medal {margin-left:auto}
+#app .date-dialog {margin:auto;width:min(410px,94vw);max-height:90dvh;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:var(--pad)}
+.date-dialog::backdrop {background:#03080ec9}
+#app .date-dialog h2 {margin:0;font:630 22px var(--font-display)}
+.date-dialog p {color:var(--muted);margin:8px 0 20px}
+.date-dialog label {font-size:14px;font-weight:550}
+.date-line {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.date-line input {flex:1;min-width:0;min-height:46px;padding:7px 12px;font:16px var(--font-body);background:var(--base);color:var(--ink);border:1px solid var(--line);border-radius:9px}
+.date-dialog output {display:block;color:var(--blue);font-size:13px;margin:12px 0 22px}
+.date-dialog [data-error] {color:var(--amber)}
+.date-dialog [data-error]:empty {display:none}
+@media(max-width:400px) {
+  #app .weekly-heading .eyebrow {font-size:13px}
+  #app .weekly-heading {gap:4px}
+  #app .weekly-heading [data-reset-dates] {padding:0 3px}
+  #app .weekly-heading .xp-medal {font-size:12px}
+}
+@media(min-width:740px) and (max-height:800px) {
+  #app .ambient-stage .pulse-rail {padding:5px 0}
+  #app .live-tab {height:100px}
+  #app .header-nav .nav-btn {height:48px}
+}
+#app .app-title small {color:var(--blue);font:550 12px var(--font-body);letter-spacing:0;border:1px solid #33536c;border-radius:6px;padding:4px 6px}

@@ -2,9 +2,19 @@
 
 Local guitar practice with real instrument samples and six-stem Demucs separation.
 
-## Start
+## Practice offline on Mac
 
-Python 3.10–3.12 is required. The current workspace already has dependencies and model weights installed.
+Open **GTab.app** from your Applications folder. The app opens [GTab Local](http://127.0.0.1:8765/) in your default browser. Use the waveform in the menu bar to reopen the page or quit GTab. Only one server can use port 8765 at a time.
+
+The app includes the lessons, guitar and bass samples, Python runtime and six-stem model. No first-run download is required. Links to external courses and videos still need internet access. Keep personal MP3s under `~/Library/Application Support/GTab/Library/Guitar Soloing Pro/Book 1` and `Book 2`. Separation jobs use the adjacent `GTab/Jobs` folder.
+
+Use the same browser profile for each session. The Mac app and the public website have separate browser storage. **Dashboard → Backup & restore** transfers session history. Audio recordings stay in the original browser.
+
+To shift the seven-day cycle, open **Dashboard → Reset dates**, choose a first day and select **Apply dates**. The two hour-long sessions follow the final day. **Use Sundays** restores the Sunday to Saturday schedule. Changing dates keeps your lesson, history, XP and recordings.
+
+## Start from source
+
+Python 3.10–3.12 is required. In an environment with the dependencies installed, run
 
 ```sh
 .venv/bin/python backend/server.py
@@ -20,6 +30,18 @@ python3.12 -m venv .venv
 .venv/bin/python backend/server.py
 ```
 
+### Build the Mac app
+
+On macOS with Swift command-line tools, supply a relocatable Python 3.12 runtime, a directory of packages installed from `requirements.txt` for that runtime, and the cached Demucs checkpoint. Choose a new output path outside the repository.
+
+```sh
+python3 scripts/build_mac.py --output "$HOME/Applications/GTab.app" \
+  --runtime /path/to/python --dependencies /path/to/packages \
+  --model .gtab-data/model-cache/hub/checkpoints/5c90dfd2-34c22ccb.th
+```
+
+The build verifies imports and signs the app locally. It excludes personal recordings, practice history and course files.
+
 ## Separate and practice
 
 1. Import an MP3, WAV, M4A, FLAC or OGG file (100 MB maximum).
@@ -30,13 +52,13 @@ python3.12 -m venv .venv
 
 All six stems start on one Web Audio clock and seek/loop together. Click the waveform to seek; Alt/Option-click sets loop start, Shift-click sets loop end, and double-click clears it. Playback-speed changes on separated audio also change pitch. Pitch-preserving stem time-stretching is not implemented.
 
-Separation runs locally; user audio is not sent to an external service. The model weights (about 53 MB) download from Meta on first use and are cached in `.gtab-data/model-cache`. Results are stored under `.gtab-data/`. Uploads are removed after processing. Replacing a track removes its completed job; Cancel stops a queued/running job. Finished jobs older than 24 hours and results beyond the latest eight are removed during startup or job cleanup. Model files are retained. Reloading the page does not restore the previous session.
+Separation runs locally. When running from source, model weights (about 53 MB) download from Meta on first use and are cached in `.gtab-data/model-cache`. Results are stored under `.gtab-data/`. Uploads are removed after processing. Replacing a track removes its completed job. Cancel stops a queued or running job. Finished jobs older than 24 hours and results beyond the latest eight are removed during startup or job cleanup. Model files are retained. Reloading the page does not restore the previous session.
 
 This server is for a single local user. It binds only to `127.0.0.1`, rejects foreign origins/hosts, limits the queue to three jobs, and runs one inference process at a time. Do not expose it as a public service without authentication and production hosting controls.
 
 ## More natural instruments
 
-Lick previews and chord accompaniment use bundled recorded acoustic guitar and electric bass samples, with a gentle low-pass filter, short room reverb, compression, and output limiting. Notes have varied picking strength; chords use staggered strums. These replace the former oscillator guitar/bass sounds. Percussion remains synthesized. Samples load once into memory, and new voices reuse those buffers. Tone.js and web fonts still load from external CDNs.
+Lick previews and chord accompaniment use bundled recorded acoustic guitar and electric bass samples, with a gentle low-pass filter, short room reverb, compression, and output limiting. Notes have varied picking strength and chords use staggered strums. Percussion remains synthesized. Samples load once into memory, and new voices reuse those buffers. GTab bundles Tone.js and uses system fonts.
 
 Sample credits and licenses are in `assets/samples/ATTRIBUTION.md` and `assets/samples/LICENSE.md`. The original CC BY 3.0 recordings are redistributed unmodified; playback adds pitch/envelope/effect processing. `scripts/fetch_samples.py` can restore the bundled subset.
 

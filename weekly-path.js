@@ -40,7 +40,28 @@ function previewPractice(m,day,transition){
  const passage=[...phrase,...Array.from({length:8},(_,step)=>({...landing,step,rest:step!==0,finalLanding:true}))];
  return {...plan,events:['listen','sing','play'].flatMap(phase=>passage.map(e=>({...e,phase})))};
 }
-root.WeeklyModel={mission,evidence,unlocked,xp,bridgeDemo,dayPreview,previewPractice};
+// Calendar days are local. UTC ordinals keep a seven-day week across clock changes.
+const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const ordinal=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+function localDay(key){
+ if(typeof key!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(key))return null;
+ const d=new Date(key+'T12:00:00');
+ return dateKey(d)===key?d:null;
+}
+function shiftDay(date,offset){
+ const d=new Date(date);d.setHours(12,0,0,0);d.setDate(d.getDate()+offset);return d;
+}
+function calendar(anchor,now=new Date()){
+ const origin=localDay(anchor)||localDay('2026-11-15');
+ const elapsed=Math.max(0,ordinal(now)-ordinal(origin));
+ const day=elapsed%7,start=shiftDay(origin,elapsed-day);
+ return {start:dateKey(start),day,dates:Array.from({length:7},(_,i)=>shiftDay(start,i))};
+}
+function weekRows(rows,dates){
+ const from=ordinal(dates[0]);
+ return rows.filter(s=>{const age=ordinal(new Date(s.at))-from;return age>=0&&age<7;});
+}
+root.WeeklyModel={calendar,dateKey,weekRows,mission,evidence,unlocked,xp,bridgeDemo,dayPreview,previewPractice};
 if(typeof document==='undefined')return;
 let stopDemo=()=>{};
 function mountDemo(host){
@@ -73,11 +94,11 @@ document.addEventListener('click',e=>{if(!e.target.closest('.bridge-demo')&&e.ta
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDemo();});
 // Audio remains in this browser's IndexedDB; JSON practice backups exclude recordings.
 let closeWeeklyTake=()=>{};
-function mountWeeklyHabits(host,m,weekStart){
+function mountWeeklyHabits(host,m,weekStart,finalDay="Saturday"){
  closeWeeklyTake();
  const lessonTempo=m.tempo;
  const box=document.createElement('details');box.className='weekly-habits performance-review';
- box.innerHTML='<summary>Saturday performance</summary><p>Play the full progression. Leave a breath before your answer.</p><button class="bak-btn" data-take-start>Record 30 seconds</button> <button class="bak-btn" data-take-stop disabled>Stop & save</button><p role="status" data-take-status></p><div data-take-list></div>';
+ box.innerHTML='<summary>'+finalDay+' performance</summary><p>Play the full progression. Leave a breath before your answer.</p><button class="bak-btn" data-take-start>Record 30 seconds</button> <button class="bak-btn" data-take-stop disabled>Stop & save</button><p role="status" data-take-status></p><div data-take-list></div>';
  host.append(box);
  const start=box.querySelector('[data-take-start]'),stop=box.querySelector('[data-take-stop]'),status=box.querySelector('[data-take-status]'),list=box.querySelector('[data-take-list]');
  let recorder,stream,timer,ticker,pending=false,disposed=false,generation=0,urls=[];
@@ -152,7 +173,8 @@ function mountDayPreview(host,m){
 document.addEventListener('click',e=>{if(!e.target.closest('.day-preview')&&e.target.closest('button,a'))stopDayPreview();},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDayPreview();});
 let stopWeekSample=()=>{};
-function mountWeekPhrase(node,m,start){
+function mountWeekPhrase(node,m,week){
+ const start=week.dates[0];
  stopWeekSample();
  const box=document.createElement('section');
  box.className='weekly-habits day-study';
@@ -186,12 +208,8 @@ function mountWeekPhrase(node,m,start){
    path.append(button);
  });
  node.append(path);
- let plan;
- try{plan=JSON.parse(localStorage.getItem('gtab-plan-'+dateKey(start)));}
- catch{plan=null;}
- if(plan?.mission!==m.index)plan=null;
- let day=Math.min(6,Math.max(0,Math.floor((Date.UTC(...parts(new Date()))-Date.UTC(...parts(start)))/86400000)));
- function parts(d){return [d.getFullYear(),d.getMonth(),d.getDate()];}
+ const plan=weekPlan(week.start,m.index);
+ let day=week.day;
  let trial=-1,cfg,events,runner,voice,bass,generation=0,playing=false;
  function stop(){
    generation++;playing=false;runner?.stop();voice?.dispose();bass?.dispose();voice=bass=null;
@@ -228,7 +246,7 @@ function mountWeekPhrase(node,m,start){
    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===day)));
    get('[data-draw]').hidden=day!==6;get('[data-status]').textContent='';
    const notes=events.filter(e=>e.note);
-   get('[data-week-name]').textContent=day===6?'Saturday recall':PerformanceView.titles[trial]||'Weekly phrase';
+   get('[data-week-name]').textContent=day===6?'Weekly recall':PerformanceView.titles[trial]||'Weekly phrase';
    const landing=events.find(e=>e.loopLanding)||notes[0];
       if(!plan&&trial===0&&m.level>1&&!cfg.goal)cfg.goal=['','','Sing the seventh into the triad.','Answer the fifth with a pentatonic turn.','Lean on the ninth before the third.'][m.level];
    get('[data-musical-cue]').textContent=cfg.goal||(cfg.customWeek&&trial===0?'Sing your Mixing Board phrase.':cues[trial])+' Sing '+PracticePatterns.noteName((landing.landingNote||landing.note).midi)+' as '+events[0].chord+' moves to '+landing.chord+'.';
@@ -274,19 +292,94 @@ function mountWeekPhrase(node,m,start){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWeekSample();});
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('.day-study'))stopWeekSample();},true);
 
-let chosen=null,started=null;try{const p=JSON.parse(localStorage.getItem('gtab-weekly-path'));if(p&&Number.isInteger(p.index)&&p.index>=0&&p.index<24&&Number.isFinite(new Date(p.start).getTime())){chosen=p.index;started=p.start;if(p.calendar!=='sun-2026-11-15'){started='2026-11-15';}}}catch{}
-const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const pathKey='gtab-weekly-path';
+let chosen=null,anchor=null,carried=null;
+try{
+ const saved=JSON.parse(localStorage.getItem(pathKey));
+ if(Number.isInteger(saved?.index)&&saved.index>=0&&saved.index<24){
+   chosen=saved.index;
+   if(localDay(saved.anchor))anchor=saved.anchor;
+   if(localDay(saved.carried?.start))carried=saved.carried;
+ }
+}catch{}
 function history(){return root.PracticeHistory?.sessions||[];}
-function current(){const rows=history();if(chosen===null)chosen=Math.min(unlocked(rows),Math.max(0,...rows.filter(s=>s.curriculum==='bridges-v2').map(s=>s.weekMission||0)));chosen=Math.min(chosen,unlocked(rows));const now=new Date();now.setDate(now.getDate()-now.getDay());
- started=dateKey(now)<'2026-11-15'?'2026-11-15':dateKey(now);
- return mission(chosen);}
-function persist(){try{localStorage.setItem('gtab-weekly-path',JSON.stringify({index:chosen,start:started,calendar:'sun-2026-11-15'}));}catch{}}
-function nextDate(){current();const d=new Date(started+'T12:00:00');d.setDate(d.getDate()+7);return d;}
+function current(){
+ const rows=history(),available=unlocked(rows);
+ if(chosen===null)chosen=Math.max(0,...rows.filter(s=>s.curriculum==='bridges-v2').map(s=>s.weekMission||0));
+ chosen=Math.min(chosen,available);
+ return mission(chosen);
+}
+function persist(nextAnchor=anchor,nextPlan=carried){
+ const start=calendar(nextAnchor).start;
+ if(nextPlan?.start!==start||nextPlan?.plan?.mission!==chosen)nextPlan=null;
+ localStorage.setItem(pathKey,JSON.stringify({index:chosen,start,calendar:'sun-2026-11-15',anchor:nextAnchor,carried:nextPlan}));
+ anchor=nextAnchor;carried=nextPlan;
+}
+function weekPlan(start,index){
+ if(carried?.start===start&&carried.plan?.mission===index)return carried.plan;
+ try{
+   const plan=JSON.parse(localStorage.getItem('gtab-plan-'+start));
+   return plan?.mission===index?plan:null;
+ }catch{return null;}
+}
+function savePlan(draft){
+ const plan={...draft,mission:current().index};
+ localStorage.setItem('gtab-plan-'+calendar(anchor).start,JSON.stringify(plan));
+ if(carried)persist(anchor,null);
+}
 function refresh(){root.PracticeHistory?.refresh();}
-root.WeeklyPractice={current,get start(){current();return started;},mount(host){const m=current(),rows=history(),e=evidence(rows,m.index),end=new Date(started+'T12:00:00');end.setDate(end.getDate()+6);const start=new Date(started+'T12:00:00');const next=nextDate();const canAdvance=e.ready&&e.passed&&m.index<23;
- const road=m.level===2?RoutineModel.build(m.key,m.preset,['arpeggios'],1).chords.map(c=>c.name):m.chords;const cue=m.level===2?'Sing the next third or seventh. Small steps, clear arrivals.':m.cue;const node=document.createElement('section');node.className='weekly-map';node.innerHTML=`<div class="weekly-heading"><div>${StudioUI.icon("calendar")}<span class="eyebrow">${start.toLocaleDateString(undefined,{month:'short',day:'numeric'})}–${end.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></div><span class="xp-medal" aria-label="${xp(rows)} experience points">★ ${xp(rows)} XP</span></div><ol class="week-schedule">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((day,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return `<li class="${dateKey(d)===dateKey(new Date())?'active':''}"><button type="button" data-preview-day="${i}" aria-pressed="false"><strong>${day} ${d.getDate()}</strong><span>${['Triads','Sevenths','Enclose','Pickup','Space','Keystone','Recall'][i]}</span><small>${i===6?'60 + 60 min':'30 + 30 min'}</small></button></li>`;}).join('')}</ol><details class="weekly-mission"><summary>Week progress</summary><span class="eyebrow">${m.caged} AREA · ${m.tempo} BPM</span><h2>${m.name}</h2><div class="chord-road">${road.map((c,i)=>`<span>${c}</span>${i<road.length-1?'<b aria-hidden="true">→</b>':''}`).join('')}</div><p>${cue}</p><div class="week-progress" aria-label="${e.sessions.length} of 3 sessions completed">${[0,1,2].map(i=>`<span class="${i<e.sessions.length?'earned':''}">${i<e.sessions.length?'✓':'○'}</span>`).join('')}<small>${Math.min(3,e.sessions.length)}/3 sessions · morning + evening</small></div><button class="bak-btn small" id="weekly-check" ${e.ready&&!e.passed?'':'disabled'}>${e.passed?'★ Bridge badge earned':'Review weekly performance'}</button>${e.passed?`<button class="bak-btn small" id="weekly-next" ${canAdvance?'':'disabled'}>${m.index===23?'Path complete':canAdvance?'Start next week →':'Next opens '+next.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</button>`:''}<div id="weekly-assessment" hidden><p>During my Saturday test I…</p><label><input type="checkbox" id="bridge-review"> played the phrase in the assigned key and position</label><label><input type="checkbox" id="bridge-sing"> sang the destination before the change</label><label><input type="checkbox" id="bridge-land"> anticipated it, then landed on beat 1</label><label><input type="checkbox" id="bridge-space"> repeated a motif and left breathing space</label><button class="bak-btn small" id="bridge-claim">Confirm my successful take</button><p id="bridge-result" role="status">Self-assessed skill badge · not a microphone grade.</p></div></details>`;host.append(node);mountWeekPhrase(node,m,start);
- mountWeeklyHabits(node,m,started);
- const recent=rows.filter(s=>s.at>=new Date(started+'T00:00:00').getTime());
+function dateControls(node,week){
+ const trigger=node.querySelector('[data-reset-dates]');
+ const dialog=document.createElement('dialog');
+ dialog.className='date-dialog';dialog.setAttribute('aria-labelledby','date-title');
+ dialog.innerHTML=`<form>
+   <div class="dialog-top"><h2 id="date-title">Reset dates</h2><button type="button" data-close aria-label="Cancel">${StudioUI.icon('close')}</button></div>
+   <p>Move this week’s phrase. Your history, recordings and XP stay saved.</p>
+   <label for="practice-start">First day of practice</label>
+   <div class="date-line"><input id="practice-start" type="date" required><button type="button" data-today-start>Today</button></div>
+   <output data-dates></output>
+   <p data-error role="alert"></p>
+   <div class="date-line"><button type="button" data-sundays>Use Sundays</button><button class="primary" type="submit">Apply dates</button></div>
+ </form>`;
+ node.append(dialog);
+ const get=q=>dialog.querySelector(q),input=get('input'),error=get('[data-error]');
+ const format=d=>d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+ function preview(){
+   error.textContent='';
+   const dates=calendar(input.value).dates;
+   get('[data-dates]').textContent=localDay(input.value)?'Triads '+format(dates[0])+' → Performance '+format(dates[6]):'';
+ }
+ trigger.onclick=()=>{
+   input.value=dateKey(new Date());preview();dialog.showModal();
+ };
+ input.oninput=preview;
+ get('[data-close]').onclick=()=>dialog.close();
+ get('[data-today-start]').onclick=()=>{input.value=dateKey(new Date());preview();};
+ get('[data-sundays]').onclick=()=>{input.value=calendar(null).start;preview();};
+ get('form').onsubmit=event=>{
+   event.preventDefault();
+   if(root.DailyPractice?.active||node.querySelector('[data-take-start]')?.disabled){
+     error.textContent='Finish your timed session or recording first.';return;
+   }
+   if(!localDay(input.value)){error.textContent='Choose a start date.';return;}
+   const next=input.value===calendar(null).start?null:input.value;
+   const start=calendar(next).start,plan=weekPlan(week.start,chosen);
+   try{persist(next,plan?{start,plan}:null);}
+   catch{error.textContent='Could not save dates. Check browser storage.';return;}
+   dialog.close();refresh();root.WeeklyPractice.loadToday();
+   const control=document.querySelector('[data-reset-dates]');
+   control?.focus({preventScroll:true});
+ };
+}
+root.WeeklyPractice={current,savePlan,get start(){return calendar(anchor).start;},schedule:date=>calendar(anchor,date),
+mount(host){
+ const m=current(),rows=history(),e=evidence(rows,m.index),week=calendar(anchor);
+ const started=week.start,start=week.dates[0],end=week.dates[6],next=shiftDay(start,7);
+ const finalDay=end.toLocaleDateString('en-US',{weekday:'long'});
+ const canAdvance=e.ready&&e.passed&&m.index<23;
+ const road=m.level===2?RoutineModel.build(m.key,m.preset,['arpeggios'],1).chords.map(c=>c.name):m.chords;const cue=m.level===2?'Sing the next third or seventh. Small steps, clear arrivals.':m.cue;const node=document.createElement('section');node.className='weekly-map';node.innerHTML=`<div class="weekly-heading"><div>${StudioUI.icon("calendar")}<span class="eyebrow">${start.toLocaleDateString(undefined,{month:'short',day:'numeric'})}–${end.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></div><button data-reset-dates aria-haspopup="dialog">Reset dates</button><span class="xp-medal" aria-label="${xp(rows)} experience points">★ ${xp(rows)} XP</span></div><ol class="week-schedule">${week.dates.map((d,i)=>{const day=d.toLocaleDateString('en-US',{weekday:'short'});return `<li class="${dateKey(d)===dateKey(new Date())?'active':''}"><button type="button" data-preview-day="${i}" aria-pressed="false"><strong>${day} ${d.getDate()}</strong><span>${['Triads','Sevenths','Enclose','Pickup','Space','Keystone','Recall'][i]}</span><small>${i===6?'60 + 60 min':'30 + 30 min'}</small></button></li>`;}).join('')}</ol><details class="weekly-mission"><summary>Week progress</summary><span class="eyebrow">${m.caged} AREA · ${m.tempo} BPM</span><h2>${m.name}</h2><div class="chord-road">${road.map((c,i)=>`<span>${c}</span>${i<road.length-1?'<b aria-hidden="true">→</b>':''}`).join('')}</div><p>${cue}</p><div class="week-progress" aria-label="${e.sessions.length} of 3 sessions completed">${[0,1,2].map(i=>`<span class="${i<e.sessions.length?'earned':''}">${i<e.sessions.length?'✓':'○'}</span>`).join('')}<small>${Math.min(3,e.sessions.length)}/3 sessions · morning + evening</small></div><button class="bak-btn small" id="weekly-check" ${e.ready&&!e.passed?'':'disabled'}>${e.passed?'★ Bridge badge earned':'Review weekly performance'}</button>${e.passed?`<button class="bak-btn small" id="weekly-next" ${canAdvance?'':'disabled'}>${m.index===23?'Path complete':canAdvance?'Start next week →':'Next opens '+next.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</button>`:''}<div id="weekly-assessment" hidden><p>During my weekly test I…</p><label><input type="checkbox" id="bridge-review"> played the phrase in the assigned key and position</label><label><input type="checkbox" id="bridge-sing"> sang the destination before the change</label><label><input type="checkbox" id="bridge-land"> anticipated it, then landed on beat 1</label><label><input type="checkbox" id="bridge-space"> repeated a motif and left breathing space</label><button class="bak-btn small" id="bridge-claim">Confirm my successful take</button><p id="bridge-result" role="status">Self-assessed skill badge · not a microphone grade.</p></div></details>`;host.append(node);mountWeekPhrase(node,m,week);dateControls(node,week);
+ mountWeeklyHabits(node,m,started,finalDay);
+ const recent=weekRows(rows,week.dates);
  const played=recent.filter(s=>s.settings?.mode==='play');
  const measured=played.filter(s=>s.score!=null);
  const clean=measured.filter(s=>s.score===100&&s.coverage===100&&s.settings.help==='memory'&&GTabCoach.read(s).some(c=>c.hit)&&GTabCoach.read(s).every(c=>c.beat==='on'));
@@ -303,9 +396,9 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
    revisit.textContent='Slow down today’s change';stats.after(revisit);
  }
  node.querySelectorAll('[data-preview-day]').forEach((button,i)=>{
-   if(recent.some(s=>s.completed&&new Date(s.at).getDay()===i))button.querySelector('small').textContent='✓ Practiced';
+   if(recent.some(s=>s.completed&&dateKey(new Date(s.at))===dateKey(week.dates[i])))button.querySelector('small').textContent='✓ Practiced';
  });
- const awards=[clean.length&&'Voice leading',clean.some(s=>s.settings.help==='memory')&&'From memory',recent.some(s=>s.settings?.mode==='improvise')&&'Improviser',e.passed&&'Saturday performance'].filter(Boolean);
+ const awards=[clean.length&&'Voice leading',clean.some(s=>s.settings.help==='memory')&&'From memory',recent.some(s=>s.settings?.mode==='improvise')&&'Improviser',e.passed&&'Weekly performance'].filter(Boolean);
  const progress=node.querySelector('#weekly-check').closest('details');
  const meter=progress.querySelector('.week-progress');
  const coach=GTabCoach.review(rows,m.index);
@@ -323,7 +416,8 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
 
  document.getElementById('weekly-check').onclick=()=>document.getElementById('weekly-assessment').hidden=false;
  document.getElementById('bridge-claim').onclick=()=>{if(!['bridge-review','bridge-sing','bridge-land','bridge-space'].every(id=>document.getElementById(id).checked)){document.getElementById('bridge-result').textContent='Complete the test, then check the skills you demonstrated. Repeat this week’s focus if needed; your rewards stay earned.';return;}const fresh=evidence(history(),m.index);if(!fresh.ready||fresh.passed)return;root.PracticeHistory.passBridge(fresh.sessions.at(-1).id);};
- if(document.getElementById('weekly-next'))document.getElementById('weekly-next').onclick=()=>{if(!canAdvance||root.DailyPractice?.active)return;chosen++;const d=new Date();d.setDate(d.getDate()-d.getDay());started=dateKey(d);persist();refresh();root.WeeklyPractice.loadToday();};persist();
+ if(document.getElementById('weekly-next'))document.getElementById('weekly-next').onclick=()=>{if(!canAdvance||root.DailyPractice?.active)return;chosen++;refresh();root.WeeklyPractice.loadToday();};
+ try{persist();}catch{}
  }};
 })(typeof window==='undefined'?globalThis:window);
 
@@ -557,6 +651,10 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
  check.ontoggle=async()=>{
    if(!check.open){cancelTest();return;}
    const label=check.querySelector('[data-offline]');
+   if(document.documentElement.hasAttribute('data-local-app')){
+     label.textContent='Mac app · lessons and samples installed locally.';
+     return;
+   }
    label.textContent='Checking offline files…';
    try{
      const ok=await Promise.race([new Promise((resolve,reject)=>{
@@ -675,7 +773,7 @@ root.WeeklyPractice={current,get start(){current();return started;},mount(host){
  let assignment=null,recall=null,exam=false,checking=false,hint=false,attempts=0,hits=0;
  root.AmbientLesson.offerRecall=(previous,today,isExam)=>{
    assignment=today;recall=previous;exam=isExam;recallBox.hidden=!previous;
-   recallBox.querySelector('[data-recall]').textContent=isExam?'Start Saturday test':'Recall yesterday · 1 min';
+   recallBox.querySelector('[data-recall]').textContent=isExam?'Start weekly test':'Recall yesterday · 1 min';
    recallBox.querySelector('[data-today]').hidden=true;
  };
  recallBox.querySelector('[data-recall]').onclick=()=>{

@@ -18,6 +18,9 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.environ.get('GTAB_DATA_DIR', ROOT / '.gtab-data')).resolve()
+DESKTOP = os.environ.get('GTAB_DESKTOP') == '1'
+LIBRARY = Path(os.environ.get('GTAB_LIBRARY_DIR', ROOT / 'Library'))
+BUNDLED_MODEL = ROOT / 'model-cache'
 MAX_UPLOAD = 100 * 1024 * 1024
 MAX_JOBS = 3
 MAX_RETAINED = 8
@@ -93,8 +96,9 @@ class Jobs:
                     return
                 self.update(jid, status='running', message='Starting separation worker…')
                 log = (folder / 'worker.log').open('w')
-                env = dict(os.environ, TORCH_HOME=str(self.root / 'model-cache'), OMP_NUM_THREADS='4')
-                process = subprocess.Popen([sys.executable, str(ROOT / 'backend' / 'separate.py'), str(source), str(folder)],
+                cache = BUNDLED_MODEL if DESKTOP else self.root / 'model-cache'
+                env = dict(os.environ, TORCH_HOME=str(cache), OMP_NUM_THREADS='4')
+                process = subprocess.Popen([sys.executable, *(['-IB'] if DESKTOP else []), str(ROOT / 'backend' / 'separate.py'), str(source), str(folder)],
                                            stdout=log, stderr=subprocess.STDOUT, env=env)
                 self.active[jid] = process
             try:
@@ -153,6 +157,17 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get('Origin')
         return host in valid and (not origin or origin == 'http://' + host)
 
+    def end_headers(self):
+        self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
+        if DESKTOP:
+            # No remote runtime assets, telemetry or API requests from the offline app.
+            self.send_header('Content-Security-Policy',
+                "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; "
+                "connect-src 'self' blob: data:; media-src 'self' blob: data:; img-src 'self' blob: data:; "
+                "worker-src 'self' blob:; frame-ancestors 'none'; object-src 'none'")
+            self.send_header('Referrer-Policy', 'no-referrer')
+        super().end_headers()
+
     def reply(self, status, data):
         body = json.dumps(data).encode()
         self.send_response(status)
@@ -165,15 +180,42 @@ class Handler(BaseHTTPRequestHandler):
     def send_file(self, path, download=False):
         if not path.is_file():
             return self.reply(404, {'error': 'File not found.'})
-        self.send_response(200)
+        size = path.stat().st_size
+        start, end = 0, size - 1
+        audio = path.suffix in ('.mp3', '.wav')
+        requested = re.fullmatch(r'bytes=(\d{0,15})-(\d{0,15})', self.headers.get('Range', '')) if audio else None
+        if requested:
+            if requested[1]:
+                start = int(requested[1])
+                if requested[2]:
+                    end = min(end, int(requested[2]))
+            else:
+                start = max(0, size - int(requested[2] or '0'))
+            if start > end:
+                self.send_response(416)
+                self.send_header('Content-Range', f'bytes */{size}')
+                self.end_headers()
+                return
+        self.send_response(206 if requested else 200)
+        if audio:
+            self.send_header('Accept-Ranges', 'bytes')
+        if requested:
+            self.send_header('Content-Range', f'bytes {start}-{end}/{size}')
         self.send_header('Content-Type', mimetypes.guess_type(str(path))[0] or 'application/octet-stream')
-        self.send_header('Content-Length', str(path.stat().st_size))
+        self.send_header('Content-Length', str(end-start+1))
         self.send_header('X-Content-Type-Options', 'nosniff')
         if download:
             self.send_header('Content-Disposition', f'attachment; filename="{path.name}"')
         self.end_headers()
         with path.open('rb') as f:
-            shutil.copyfileobj(f, self.wfile)
+            f.seek(start)
+            remaining = end-start+1
+            while remaining:
+                chunk = f.read(min(remaining, 128 * 1024))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                remaining -= len(chunk)
 
     def do_GET(self):
         if not self.allowed():
@@ -198,14 +240,14 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/soloing-books':
             books = []
             for number in (1, 2):
-                folder = ROOT / 'Library' / 'Guitar Soloing Pro' / f'Book {number}'
+                folder = LIBRARY / 'Guitar Soloing Pro' / f'Book {number}'
                 names = sorted(f.name for f in folder.glob('*.mp3') if re.fullmatch(r'(Exercise-|jam-track-|Example |Jam Track )[0-9]{2}\.mp3', f.name))
                 if names:
                     books.append({'number': number, 'tracks': names})
             return self.reply(200, books)
         track = re.fullmatch(r'/api/soloing-books/([12])/((?:Exercise-|jam-track-|Example |Jam Track )[0-9]{2}\.mp3)', unquote(path))
         if track:
-            return self.send_file(ROOT / 'Library' / 'Guitar Soloing Pro' / ('Book ' + track[1]) / track[2])
+            return self.send_file(LIBRARY / 'Guitar Soloing Pro' / ('Book ' + track[1]) / track[2])
         # Explicit public allowlist: never expose uploads, model cache, source, or .git.
         if path == '/':
             path = '/index.html'
@@ -282,6 +324,12 @@ if __name__ == '__main__':
     parser.add_argument('--port', type=int, default=8765)
     args = parser.parse_args()
     server = make_server(args.port)
+    if DESKTOP:
+        # The launcher owns the write end. Closing it also covers a launcher crash.
+        def watch_launcher():
+            sys.stdin.buffer.read()
+            server.shutdown()
+        threading.Thread(target=watch_launcher, daemon=True).start()
     print(f'GTab: http://127.0.0.1:{server.server_port}', flush=True)
     try:
         server.serve_forever()

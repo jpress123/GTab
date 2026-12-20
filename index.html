@@ -560,6 +560,7 @@ body::before {
   </div>
 </div>
 
+<footer class="studio-credit">© 2027 JP Productions</footer>
 <div class="export-toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
@@ -1019,7 +1020,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 <script src="dashboard.js"></script>
 <script src="practice-focus.js"></script>
 <script>
-if(window.isSecureContext&&'serviceWorker' in navigator){
+if(!document.documentElement.hasAttribute('data-local-app')&&window.isSecureContext&&'serviceWorker' in navigator){
   navigator.serviceWorker.register('./practice-worker.js').catch(()=>{});
 }
 </script>

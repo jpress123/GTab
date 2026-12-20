@@ -40,7 +40,13 @@ def separate(source, folder):
         raise ValueError('Please use at least one second of audio.')
     if not np.isfinite(audio).all():
         raise ValueError('Audio contains invalid samples.')
-    stage('model', 'Loading guitar-separation model (first run downloads weights)…')
+    if os.environ.get('GTAB_DESKTOP') == '1':
+        weights = Path(os.environ['TORCH_HOME']) / 'hub/checkpoints/5c90dfd2-34c22ccb.th'
+        if not weights.is_file():
+            raise RuntimeError('The offline model is missing. Reinstall the GTab app.')
+        stage('model', 'Loading the offline separation model…')
+    else:
+        stage('model', 'Loading guitar-separation model (first run downloads weights)…')
     model = get_model('htdemucs_6s')
     model.cpu().eval()
     waveform = torch.from_numpy(audio.T.copy())
