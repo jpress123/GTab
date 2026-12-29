@@ -50,7 +50,8 @@ test('All checklist tasks work at both positions and connect nearby chord tones'
       const prompt=M.prompt(song,j,i,high);
       assert.equal(prompt.title,name);
       assert.equal(prompt.phase,M.phases[Math.floor(j/3)]);
-      assert.ok(prompt.text&&!/undefined|NaN/.test(prompt.text));
+      if(j===0&&song.id==='autumn')assert.equal(prompt.text,'');
+      else assert.ok(prompt.text&&!/undefined|NaN/.test(prompt.text));
       if(j!==7)return;
       assert.ok(shapes[prompt.index].some(n=>n.midi===prompt.from.midi));
       assert.ok(shapes[prompt.next].some(n=>n.midi===prompt.to.midi));
@@ -80,4 +81,51 @@ test('Checkmarks survive backups and a two-device merge, can be reopened and do 
   assert.equal(M.progress(reopened.sessions,'autumn').count,2);
   assert.deepEqual(GTabSyncModel.merge(second,reopened),reopened);
   assert.equal(M.progress(Array.from({length:12},(_,i)=>row(i,i)),'autumn').count,12);
+});
+test('Every key keeps the melody studies, chord tones and both fretboard positions consistent',()=>{
+  const original=structuredClone(M.songs);
+  for(const source of M.songs){
+    const keys=M.keyOptions(source);
+    assert.equal(new Set(keys).size,12);
+    const base=M.pc(source.key.split(' ')[0]);
+    for(const [tonic,key] of keys.entries()){
+      const song=M.inKey(source.id,key);
+      assert.equal(song.key,key);
+      assert.equal(M.pc(key.split(' ')[0]),tonic);
+      assert.equal(key.split(' ')[1],source.key.split(' ')[1]);
+      assert.equal(M.pc(song.hold),(M.pc(source.hold)+tonic-base+12)%12);
+      assert.doesNotMatch([song.first,song.why,song.link,song.idea].join(' '),/[\[\]]|undefined|NaN/);
+      for(const high of [true,false]){
+        const shapes=M.voicings(song,high);
+        song.chords.forEach((ch,i)=>{
+          const src=source.chords[i];
+          assert.equal(ch.q,src.q);
+          assert.equal(ch.root,(src.root+tonic-base+12)%12);
+          assert.equal(M.pc(ch.color),(M.pc(src.color)+tonic-base+12)%12);
+          assert.deepEqual(ch.tones.map(M.pc),ch.formula.map(n=>(ch.root+n)%12));
+          assert.deepEqual(new Set(shapes[i].map(n=>n.name)),new Set(ch.tones));
+          for(const n of shapes[i])assert.equal(n.midi%12,M.pc(n.name));
+          const move=M.prompt(song,7,i,high);
+          assert.ok(Math.abs(move.from.midi-move.to.midi)<=2);
+          if(move.b.q==='maj7'){
+            assert.equal(move.from.role,'♭7',source.id+' '+key);
+            assert.equal(move.to.role,'3');
+            assert.equal(move.from.string,move.to.string);
+            assert.equal(move.from.midi-move.to.midi,1);
+          }
+        });
+      }
+    }
+    assert.deepEqual(M.inKey(source.id,source.key),source);
+    assert.deepEqual(M.inKey(source.id,'invalid'),source);
+  }
+  assert.deepEqual(M.songs,original);
+});
+test('Key-specific instructions and secondary chords use the new key',()=>{
+  const a=M.inKey('autumn','D major');
+  assert.equal(a.first,'');
+  assert.match(a.why,/D major.*B minor/);
+  assert.match(a.link,/G on A7.*F♯ on Dmaj7/);
+  assert.equal(M.inKey('satin','G major').chords.at(-1).number,'V7/A');
+  assert.match(M.inKey('jack','E minor').link,/Raise D to D♯/);
 });

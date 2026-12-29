@@ -53,7 +53,9 @@
 #song-screen .study-heading p,#song-progress p {font-size:14px;margin-top:4px}
 #app #song-screen #change-song {width:44px;padding:0;background:none;flex:none}
 #change-song .next-icon {transform:rotate(180deg)}
-#app #song-screen #view-checklist {margin-left:auto;font-size:14px;background:transparent}
+#app #song-screen #study-key {margin-left:auto;width:auto;min-width:130px;font-size:16px;color:var(--amber);background-color:var(--card)}
+#song-screen .task-copy .song-label+p {margin-top:7px}
+#app #song-screen #view-checklist {font-size:14px;background:transparent}
 #view-checklist span {color:var(--amber);font-variant-numeric:tabular-nums}
 .study-card,.song-status {background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.6vw,26px)}
 .song-status {gap:18px}
@@ -136,6 +138,9 @@
  #study-list[open] {grid-template-columns:1fr}
 }
 @media(max-width:560px){
+ #app #song-screen #study-key {order:1;margin:0;flex:auto}
+ #app #song-screen #view-checklist {order:2;flex-direction:row;gap:7px;flex:auto}
+ .study-heading>div {flex:1 0 calc(100% - 56px)}
  #app .header-nav {gap:16px}
  #app .tools-nav summary {font-size:13px}
  #app #header {gap:8px}

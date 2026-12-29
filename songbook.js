@@ -15,7 +15,8 @@ function recent(){
  return M.find(storage.get('selection'))||M.find(last?.settings.songId)||M.songs[0];
 }
 function action(p,chosen){return p.count===total?'Review study':p.count||chosen?'Continue study':'Start study';}
-function info(s){return s.style+' · '+s.key;}
+function selectedStudy(s){return M.inKey(s.id,storage.get(s.id+'-key'));}
+function info(s){return s.style+' · '+selectedStudy(s).key;}
 function openButtons(parent){
  parent.querySelectorAll('[data-song]').forEach(b=>b.onclick=()=>openStudy(M.find(b.dataset.song)));
 }
@@ -67,16 +68,25 @@ async function audition(notes,spread=false){
  }catch{if(task===token)showToast('Could not start the guitar. Tap the chord to try again.');}
 }
 function openStudy(target){
- leave();showScreen('song-screen');song=target;
+ leave();showScreen('song-screen');song=selectedStudy(target);
  storage.set('selection',song.id);
  host.innerHTML='<section class="song-lesson"><header class="study-heading">'+
    '<button id="change-song" aria-label="Back to songbook">'+arrow+'</button>'+cover(song)+
-   '<div><h1>'+song.title+'</h1><p>'+song.key+' · '+song.section+'</p></div>'+
+   '<div><h1>'+song.title+'</h1><p>'+song.section+'</p></div>'+
+   '<select id="study-key" aria-label="Song key"></select>'+
    '<button id="view-checklist" aria-haspopup="dialog"></button></header>'+
    '<section class="study-card"><div id="study-task"></div><div id="song-reference"></div>'+
    '<footer id="study-controls"></footer></section>'+
    '<dialog id="study-list" aria-labelledby="study-list-title"></dialog></section>';
  byId('change-song').onclick=home;byId('view-checklist').onclick=checklist;
+ const selector=byId('study-key');
+ for(const key of M.keyOptions(song))selector.add(new Option(key,key,false,key===song.key));
+ selector.onchange=()=>{
+   silence();
+   song=M.inKey(song.id,selector.value);
+   storage.set(song.id+'-key',song.key);
+   renderTask();
+ };
  releaseRecording=SongRecording.mount(byId('song-reference'),song);
  const progress=getProgress(song),pos=Number(storage.get(song.id+'-step')??-1);
  high=storage.get(song.id+'-upper')==='true';
@@ -134,7 +144,7 @@ function renderTask(){
  const shape=step===7&&landing?M.voicings(song,high)[t.next]:t.shape;
  const target=step===7?shape.find(n=>n.midi===(landing?t.to:t.from).midi):null;
  box.innerHTML='<div class="task-copy" aria-live="polite"><div class="song-label">'+t.phase+' &nbsp; · &nbsp; Step '+(step+1)+' of '+total+'</div>'+
-   '<h2>'+t.title+'</h2><p>'+t.text+'</p></div>'+
+   (step?'<h2>'+t.title+'</h2>':'')+(t.text?'<p>'+t.text+'</p>':'')+'</div>'+
    '<div class="chord-row" aria-label="Tap a chord to hear it">'+song.chords.map((ch,i)=>
      '<button data-chord="'+i+'" aria-pressed="'+(active===i)+'">'+icon('play')+'<b>'+ch.name+'</b><small>'+ch.number+'</small></button>').join('')+'</div>'+
    '<div class="neck-heading"><b>'+song.chords[active].name+' <span>· Tap to hear each note</span></b><button id="shift-neck">'+(high?'Lower position':'Higher position')+'</button></div>'+
@@ -172,7 +182,7 @@ function renderTask(){
 function saveStep(completed){
  const at=Date.now();
  PracticeHistory.add({id:crypto.randomUUID?.()||'song-'+at+'-'+song.id+'-'+step,at,curriculum:'song-v1',seconds:completed?Math.min(86400,Math.round((elapsed+performance.now()-started)/1000)):0,
-   completed,exercise:song.title+' · '+M.stepNames[step],settings:{songId:song.id,studyStep:step,mode:'song-study'}});
+   completed,exercise:song.title+' · '+M.stepNames[step],settings:{songId:song.id,studyStep:step,mode:'song-study',key:song.key}});
 }
 function finish(){
  silence();releaseRecording?.();releaseRecording=null;

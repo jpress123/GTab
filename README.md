@@ -4,7 +4,7 @@ Local guitar practice with real instrument samples and six-stem Demucs separatio
 
 ## Start with a song
 
-Open **Songbook** and pick a tune. The suggested first study is the opening major ii–V–I in *Autumn Leaves*. Each study focuses on a short passage in a practice key. Tap a chord to hear its voicing, then tap individual notes on the fretboard. **Higher position** moves the shape up the neck. Match the key of your recording to the study key.
+Open **Songbook** and pick a tune. The suggested first study is the opening major ii–V–I in *Autumn Leaves*. Each study focuses on a short passage in a practice key. Tap a chord to hear its voicing, then tap individual notes on the fretboard. **Higher position** moves the shape up the neck. Use the key menu beside the song title to match your recording. Each song remembers its key on this device. This changes the study and guitar previews while keeping the recording at its original pitch.
 
 **Checklist** lets you start anywhere in the 12 steps inspired by Dr. Andre Fludd’s *The Guitarist’s Song Study Checklist*. Play a section, find the notes, improvise through the changes and transfer one idea to another tune. **Done & next** saves your self-assessment. Revisit a completed step to reopen it. **Dashboard** shows progress. Paired devices running this version share checkmarks, while your current selection and position stay local.
 
