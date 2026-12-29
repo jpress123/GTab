@@ -2,6 +2,16 @@
 
 Local guitar practice with real instrument samples and six-stem Demucs separation.
 
+## Start with a song
+
+Open **Songbook** and pick a tune. The suggested first study is the opening major ii–V–I in *Autumn Leaves*. Each study focuses on a short passage in a practice key. Tap a chord to hear its voicing, then tap individual notes on the fretboard. **Higher position** moves the shape up the neck. Match the key of your recording to the study key.
+
+**Checklist** lets you start anywhere in the 12 steps inspired by Dr. Andre Fludd’s *The Guitarist’s Song Study Checklist*. Play a section, find the notes, improvise through the changes and transfer one idea to another tune. **Done & next** saves your self-assessment. Revisit a completed step to reopen it. **Dashboard** shows progress. Paired devices running this version share checkmarks, while your current selection and position stay local.
+
+Use **Add audio** or choose an existing track from the local Library to hear the melody and practice in time. Set A and B during playback to repeat a difficult section. Adjust speed to play along. The app provides harmonic studies and individual guitar sounds. Recordings and loop points stay on the device. Unlinking a track keeps it in your Library.
+
+Find the previous **Phrase trainer**, **Mixing Board** and **Library** under **Tools**. Timed practice and weekly routines remain on **Dashboard**.
+
 ## Practice offline on Mac
 
 Open **GTab.app** from your Applications folder. The app opens [GTab Local](http://127.0.0.1:8765/) in your default browser. Use the waveform in the menu bar to reopen the page or quit GTab. Only one server can use port 8765 at a time.
@@ -10,7 +20,7 @@ The app includes the lessons, guitar and bass samples, Python runtime and six-st
 
 Keep using the same browser profile. Each device has its own local copy and can sync with the other after pairing. **Dashboard → Backup & restore** also transfers session history manually. Audio recordings stay in the original browser.
 
-To shift the seven-day cycle, open **Dashboard → Reset dates**, choose a first day and select **Apply dates**. The two hour-long sessions follow the final day. **Use Sundays** restores the Sunday to Saturday schedule. Changing dates keeps your lesson, history, XP and recordings.
+To shift the seven-day cycle, open **Dashboard → Weekly routines → Reset dates**, choose a first day and select **Apply dates**. The two hour-long sessions follow the final day. **Use Sundays** restores the Sunday to Saturday schedule. Changing dates keeps your lesson, history, XP and recordings.
 
 ## Pair the iPad once
 
@@ -105,7 +115,7 @@ Separation is an estimate, with possible bleed and artifacts; guitar/piano separ
 
 ## Guitar notation
 
-Practice opens with original vector fretboard diagrams: wood necks, finger numbers, open/muted strings, fret positions, and E–A–D–G–B–E labels. Click a chord to hear its displayed voicing. The Tablature switch shows larger staff-style fret numbers; passages scroll horizontally. Study chord shapes are reference accompaniment, not analysis of an uploaded song. Progressions use the same diagrams and highlight the current chord. Common shapes show finger numbers; generated three-string triads explicitly show fret numbers instead.
+The phrase trainer includes original vector fretboard diagrams with wood necks, finger numbers, open/muted strings, fret positions, and E–A–D–G–B–E labels. Click a chord to hear its displayed voicing. The Tablature switch shows larger staff-style fret numbers; passages scroll horizontally. Study chord shapes are reference accompaniment, not analysis of an uploaded song. Progressions use the same diagrams and highlight the current chord. Common shapes show finger numbers; generated three-string triads explicitly show fret numbers instead.
 
 Notation checks: `node --test tests/test_notation.cjs` verifies the D fingering, every root/quality combination, and tablature tokens.
 

@@ -379,6 +379,7 @@ body::before {
     </style>
     <link rel="stylesheet" href="studio.css">
     <link rel="stylesheet" href="workspace.css">
+    <link rel="stylesheet" href="songbook.css">
 </head>
 <body>
 <div id="app">
@@ -386,10 +387,13 @@ body::before {
 <div id="header">
   <div class="app-title">GTab</div>
   <div class="header-nav" role="navigation" aria-label="GTab">
+    <button class="nav-btn active" data-screen="song-screen" id="nav-songs">Songbook</button>
     <button class="nav-btn" data-screen="import-screen" id="nav-import">Dashboard</button>
-    <button class="nav-btn active" data-screen="lesson-screen" id="nav-practice">Practice</button>
+    <details class="tools-nav"><summary>Tools</summary><div>
+    <button class="nav-btn" data-screen="lesson-screen" id="nav-practice">Phrase trainer</button>
     <button class="nav-btn" data-screen="prog-screen" id="nav-prog">Mixing Board</button>
     <button class="nav-btn" data-screen="export-screen" id="nav-export">Library</button>
+    </div></details>
     <div class="mode-badge" id="mode-badge">Standard</div>
   </div>
 </div>
@@ -406,7 +410,8 @@ body::before {
   </div>
 </div>
 
-<div class="screen active" id="lesson-screen"><div id="lesson-home"></div><button class="bak-btn small" id="return-guided" hidden>Back to the guided phrase</button><div id="custom-lesson" hidden></div></div>
+<main class="screen active" id="song-screen"></main>
+<div class="screen" id="lesson-screen"><div id="lesson-home"></div><button class="bak-btn small" id="return-guided" hidden>Back to the guided phrase</button><div id="custom-lesson" hidden></div></div>
 <div class="screen" id="import-screen">
   <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-xl);padding:var(--sp-xl);width:100%;">
     <div class="import-hero">
@@ -650,7 +655,7 @@ const LICK_DB={
 };
 
 const S={
-  screen:'lesson-screen',sample:null,genre:'standard',tempo:100,
+  screen:'song-screen',sample:null,genre:'standard',tempo:100,
   metronome:false,countIn:0,playing:false,playPos:0,
   loopA:null,loopB:null,
   stems:{guitar:.75,bass:.75,drums:.75,other:.75},
@@ -834,6 +839,8 @@ function renderProgLicks(){
 
 function el(id){return document.getElementById(id);}
 function showScreen(id){
+  document.querySelector('.tools-nav').open=false;
+  if(S.screen==='song-screen'&&id!==S.screen)window.Songbook?.leave();
   if(S.screen!==id){window.AmbientLesson?.stop?.();document.querySelectorAll('audio').forEach(a=>a.pause());stopLicks();window.PlayingCoach?.close();audioTrack.pause();S.playing=false;el('t-play').classList.remove('active');stopMetronome();if(S.screen==='prog-screen')stopProgression();}
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   el(id).classList.add('active');S.screen=id;
@@ -1019,6 +1026,10 @@ document.addEventListener('DOMContentLoaded',()=>{
 <script src="private-study.js"></script>
 <script src="book-library.js"></script>
 <script src="dashboard.js"></script>
+<script src="song-study.js"></script>
+<script src="song-art.js"></script>
+<script src="song-recording.js"></script>
+<script src="songbook.js"></script>
 <script src="practice-focus.js"></script>
 <script src="device-sync.js"></script>
 <script>

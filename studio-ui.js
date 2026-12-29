@@ -1,6 +1,7 @@
 /* Shared icon set and workspace controls. */
 (function(root) {
   const glyphs={
+    book:'M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14',
     dashboard:'M3 3h7v9H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 16h7v5H3z',
     wave:'M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4',
     mix:'M5 3v10m0 5v3M12 3v3m0 5v10m7-18v10m0 5v3M2 13h6v5H2zM9 6h6v5H9zM16 13h6v5h-6z',
@@ -62,7 +63,7 @@
   document.addEventListener('DOMContentLoaded',()=>{
     document.querySelector('.app-title').insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="32" height="34" viewBox="0 0 32 34"><path fill="currentColor" d="M16 1C8 1 1 4 1 11c0 8 9 22 15 22s15-14 15-22C31 4 24 1 16 1Z"/><path stroke="#0d151c" stroke-width="2.4" stroke-linecap="round" d="M7 13v2m4-6v10m5-13v17m5-13v8m4-5v2"/></svg>');
     document.querySelectorAll('.nav-btn').forEach((b,i)=>{
-      b.insertAdjacentHTML('afterbegin',icon(['dashboard','wave','mix','library'][i]));
+      b.insertAdjacentHTML('afterbegin',icon(['book','dashboard','wave','mix','library'][i]));
       if(b.classList.contains('active'))b.setAttribute('aria-current','page');
     });
   });
